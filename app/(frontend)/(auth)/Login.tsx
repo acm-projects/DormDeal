@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
     Image,
+    Keyboard,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -8,6 +9,7 @@ import {
     Text,
     TextInput,
     View,
+    type GestureResponderEvent,
 } from "react-native";
 import { useRouter } from "expo-router";
 import * as Linking from "expo-linking";
@@ -17,6 +19,10 @@ import { colors } from "../../root_styles";
 import { signInWithMicrosoft, signInWithPassword } from "../../../lib/auth";
 import { supabase } from "../../../lib/supabase";
 import MicrosoftLogo from "../../../assets/images/microsoft.png";
+
+const isBackgroundTouch = (event: GestureResponderEvent) =>
+    event.target === event.currentTarget;
+
 export default function Login() {
     const router = useRouter();
     const [email, setEmail] = useState("");
@@ -65,15 +71,27 @@ export default function Login() {
                 style={styles.flex}
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
             >
-                <View style={styles.content}>
+                <View
+                    style={styles.content}
+                    onStartShouldSetResponder={isBackgroundTouch}
+                    onResponderRelease={Keyboard.dismiss}
+                >
                     <View style={styles.back}>
                         <BackButton
                             onPress={() => router.replace("/Landing")}
                         />
                     </View>
-                    <View style={styles.center}>
+                    <View
+                        style={styles.center}
+                        onStartShouldSetResponder={isBackgroundTouch}
+                        onResponderRelease={Keyboard.dismiss}
+                    >
                         <Text style={styles.title}>login</Text>
-                        <View style={styles.form}>
+                        <View
+                            style={styles.form}
+                            onStartShouldSetResponder={isBackgroundTouch}
+                            onResponderRelease={Keyboard.dismiss}
+                        >
                             <Field
                                 label="Username"
                                 value={email}

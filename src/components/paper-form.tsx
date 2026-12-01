@@ -1,5 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+    createContext,
+    useContext,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import {
     Animated,
     Easing,
@@ -15,6 +22,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Base from "./base";
 import { colors } from "../../app/root_styles";
 import { FormMotion, FormMotionProvider } from "./form-motion";
+
+const TearPadOutgoingContext = createContext(false);
+
+/** True only for the frozen sheet being torn away between form steps. */
+export function useTearPadOutgoingSheet() {
+    return useContext(TearPadOutgoingContext);
+}
 
 export function PaperForm({
     children,
@@ -80,16 +94,11 @@ export function PaperForm({
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}
                         automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
-                        onScroll={Animated.event(
-                            [
-                                {
-                                    nativeEvent: {
-                                        contentOffset: { y: scrollOffset },
-                                    },
-                                },
-                            ],
-                            { useNativeDriver: Platform.OS !== "web" },
-                        )}
+                        onScroll={(event) =>
+                            scrollOffset.setValue(
+                                event.nativeEvent.contentOffset.y,
+                            )
+                        }
                         scrollEventThrottle={16}
                     >
                         <View style={styles.stageShell}>
@@ -121,7 +130,7 @@ export function PaperForm({
                                         {
                                             translateY: scrollOffset.interpolate({
                                                 inputRange: [0, 1200],
-                                                outputRange: [0, 180],
+                                                outputRange: [0, 220],
                                                 extrapolate: "clamp",
                                             }),
                                         },
@@ -173,14 +182,20 @@ function TearPad({
     const [displayed, setDisplayed] = useState({ key: pageKey, children });
     const [outgoing, setOutgoing] = useState<ReactNode | null>(null);
     const [progress] = useState(() => new Animated.Value(1));
+    const latestSheetChildren = useRef(children);
     const pageChanged = displayed.key !== pageKey;
     const displayedChildren = pageChanged ? displayed.children : children;
 
     useLayoutEffect(() => {
+        // Keep the tear-off snapshot current while the user edits a step.
+        // On a step change this intentionally retains the previous page's tree.
+        if (!pageChanged) latestSheetChildren.current = children;
+    }, [children, pageChanged]);
+
+    useLayoutEffect(() => {
         if (!pageChanged) return;
         // This must happen before paint so the next sheet never flashes alone.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setOutgoing(displayed.children);
+        setOutgoing(latestSheetChildren.current);
         setDisplayed({ key: pageKey, children });
         progress.setValue(0);
         const animation = Animated.timing(progress, {
@@ -267,7 +282,9 @@ function TearPad({
                         back ? sinking : tear,
                     ]}
                 >
-                    <RuledSheet>{outgoing}</RuledSheet>
+                    <TearPadOutgoingContext.Provider value>
+                        <RuledSheet>{outgoing}</RuledSheet>
+                    </TearPadOutgoingContext.Provider>
                 </Animated.View>
             )}
             <Animated.View
