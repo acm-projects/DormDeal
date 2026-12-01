@@ -1,4 +1,11 @@
-import { Children, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+    Children,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import {
     Animated,
     Easing,
@@ -265,18 +272,19 @@ function PostFinale({
     children,
     actions,
 }: {
-    phase: null | "crumple" | "fly" | "done";
+    phase: null | "crumple" | "unfold" | "fly" | "done";
     children: ReactNode;
     actions?: ReactNode;
 }) {
     const [motion] = useState(() => new Animated.Value(0));
     const [flight] = useState(() => new Animated.Value(0));
+    const [completionLift] = useState(() => new Animated.Value(0));
     const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
     useEffect(() => {
-        if (phase !== "crumple") return;
+        if (phase !== "crumple" && phase !== "unfold") return;
         const animation = Animated.timing(motion, {
-            toValue: 1,
-            duration: 600,
+            toValue: phase === "crumple" ? 1 : 0,
+            duration: phase === "crumple" ? 300 : 260,
             easing: Easing.bezier(0.6, 0, 0.4, 1),
             useNativeDriver: true,
         });
@@ -295,6 +303,22 @@ function PostFinale({
         animation.start();
         return () => animation.stop();
     }, [flight, phase]);
+    useLayoutEffect(() => {
+        if (phase !== "done") {
+            completionLift.setValue(0);
+            return;
+        }
+        // Keep the copy in place as the action block enters, then settle it up.
+        completionLift.setValue(1);
+        const animation = Animated.timing(completionLift, {
+            toValue: 0,
+            duration: 260,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+        });
+        animation.start();
+        return () => animation.stop();
+    }, [completionLift, phase]);
     if (phase === null) return <>{children}</>;
     const crumple = {
         opacity: motion.interpolate({
@@ -316,17 +340,37 @@ function PostFinale({
             }}
         >
             <View style={styles.endSheet} accessibilityLiveRegion="polite">
-                <View style={styles.finalKicker}>
-                    <Text style={styles.finalKickerText}>✓ LIVE ON DORMDEAL</Text>
-                </View>
-                <Text style={styles.finalHeading}>posted!</Text>
-                <Text style={styles.finalSubtitle}>now available on the board!</Text>
-                <Text style={styles.finalCopy}>
-                    Replies will land in your messages. Students on campus can now find it on the board.
-                </Text>
+                <Animated.View
+                    style={[
+                        styles.finalCopyBlock,
+                        {
+                            transform: [
+                                {
+                                    translateY: completionLift.interpolate({
+                                        inputRange: [0, 1],
+                                        outputRange: [0, 42],
+                                    }),
+                                },
+                            ],
+                        },
+                    ]}
+                >
+                    <View style={styles.finalKicker}>
+                        <Text style={styles.finalKickerText}>
+                            ✓ LIVE ON DORMDEAL
+                        </Text>
+                    </View>
+                    <Text style={styles.finalHeading}>posted!</Text>
+                    <Text style={styles.finalSubtitle}>
+                        now available on the board!
+                    </Text>
+                    <Text style={styles.finalCopy}>
+                        Replies will land in your messages. Students on campus can now find it on the board.
+                    </Text>
+                </Animated.View>
                 {phase === "done" && actions}
             </View>
-            {phase === "crumple" && (
+            {(phase === "crumple" || phase === "unfold") && (
                 <>
                     <Animated.View pointerEvents="none" style={[styles.crumplingSheet, crumple]}>
                         {children}
@@ -845,7 +889,7 @@ export default function CreateListing() {
         null,
     );
     const [postPhase, setPostPhase] = useState<
-        null | "crumple" | "fly" | "done"
+        null | "crumple" | "unfold" | "fly" | "done"
     >(null);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
@@ -934,11 +978,20 @@ export default function CreateListing() {
         }
     }
 
+    function startPostFinale() {
+        if (postTimer.current !== null) clearTimeout(postTimer.current);
+        postTimer.current = setTimeout(() => {
+            setPostPhase("fly");
+            postTimer.current = setTimeout(() => setPostPhase("done"), 1250);
+        }, 350);
+    }
+
     async function post() {
         if (publishing.current || !kind || !categoryValue) return;
         publishing.current = true;
         setBusy(true);
         setPostPhase("crumple");
+        startPostFinale();
         setMessage("");
         setFieldErrors({});
         try {
@@ -959,25 +1012,19 @@ export default function CreateListing() {
                         setMessage(
                             "Your listing was posted, but the photo could not be attached.",
                         );
-                        postTimer.current = setTimeout(() => {
-                            setPostPhase("fly");
-                            postTimer.current = setTimeout(
-                                () => setPostPhase("done"),
-                                1250,
-                            );
-                        }, 600);
                         return;
                     }
                     throw error;
                 }
             }
             setCompletedListingId(listing.listing_id);
-            postTimer.current = setTimeout(() => {
-                setPostPhase("fly");
-                postTimer.current = setTimeout(() => setPostPhase("done"), 1250);
-            }, 600);
         } catch (error) {
-            setPostPhase(null);
+            if (postTimer.current !== null) clearTimeout(postTimer.current);
+            setPostPhase("unfold");
+            postTimer.current = setTimeout(() => {
+                setPostPhase(null);
+                postTimer.current = null;
+            }, 270);
             setMessage(
                 error instanceof Error
                     ? error.message
@@ -1015,29 +1062,31 @@ export default function CreateListing() {
 
     const completionActions = (
         <View style={styles.completionActions}>
-            <Pressable
-                accessibilityRole="button"
-                accessibilityHint={
-                    completedListingId === null
-                        ? "A listing is created only when you post the completed form."
-                        : "Open your new listing on the board."
-                }
-                disabled={completedListingId === null}
-                style={[
-                    styles.completionPrimary,
-                    completedListingId === null && styles.completionPrimaryDisabled,
-                ]}
-                onPress={() => {
-                    if (completedListingId !== null) {
-                        router.replace(
-                            `/Store/Listing/Marketplace/live-${completedListingId}`,
-                        );
+            <FormMotion delay={90}>
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityHint={
+                        completedListingId === null
+                            ? "A listing is created only when you post the completed form."
+                            : "Open your new listing on the board."
                     }
-                }}
-            >
-                <Text style={styles.completionPrimaryText}>View listing</Text>
-            </Pressable>
-            <View style={styles.completionRow}>
+                    disabled={completedListingId === null}
+                    style={[
+                        styles.completionPrimary,
+                        completedListingId === null && styles.completionPrimaryDisabled,
+                    ]}
+                    onPress={() => {
+                        if (completedListingId !== null) {
+                            router.replace(
+                                `/Store/Listing/Marketplace/live-${completedListingId}`,
+                            );
+                        }
+                    }}
+                >
+                    <Text style={styles.completionPrimaryText}>View listing</Text>
+                </Pressable>
+            </FormMotion>
+            <FormMotion delay={160} style={styles.completionRow}>
                 <Pressable
                     style={styles.completionSecondary}
                     onPress={() => router.replace("/home")}
@@ -1047,7 +1096,7 @@ export default function CreateListing() {
                 <Pressable style={styles.completionSecondary} onPress={reset}>
                     <Text style={styles.completionSecondaryText}>Post another</Text>
                 </Pressable>
-            </View>
+            </FormMotion>
         </View>
     );
 
@@ -1827,6 +1876,7 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         gap: 9,
     },
+    finalCopyBlock: { gap: 9 },
     finalKicker: {
         alignSelf: "flex-start",
         paddingHorizontal: 10,
