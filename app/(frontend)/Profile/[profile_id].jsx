@@ -226,8 +226,8 @@ const Profile = () => {
     // card drops in on its lanyard and settles, then the rest fades up
     useEffect(() => {
         const intro = Animated.sequence([
-            Animated.spring(drop, { toValue: 1, friction: 5, tension: 60, useNativeDriver: false }),
-            Animated.timing(fade, { toValue: 1, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+            Animated.spring(drop, { toValue: 1, friction: 5, tension: 26, useNativeDriver: false }),
+            Animated.timing(fade, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
         ]);
         intro.start();
         return () => intro.stop();

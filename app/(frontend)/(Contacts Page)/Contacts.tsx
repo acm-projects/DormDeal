@@ -14,8 +14,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "../../../src/components/text_styles";
 import { useRouter, useFocusEffect, usePathname } from "expo-router";
 import { colors } from "../../root_styles";
-import { DoodleEmpty, PlaneLoader } from "../components/doodles";
+import { BobLoader, DoodleEmpty } from "../components/doodles";
 import { PageTitle } from "../components/motion";
+import { ThrowingBuddy } from "../components/buddies";
 import TabBar from "../../../src/components/tab_bar";
 import { supabase } from "../../../lib/supabase";
 import Search_Bar from "../../../src/components/search_bar";
@@ -387,6 +388,7 @@ const Contacts = () => {
             >
                 <View style={contacts.titleBlock}>
                     <PageTitle text="messages" doodle="envelope" underline={160} />
+                    <ThrowingBuddy style={contacts.titleBuddy} />
                 </View>
 
                 {/* search bar + edit */}
@@ -508,7 +510,7 @@ const Contacts = () => {
 
                 {/* end of list / no matches */}
                 {loading ? (
-                    <PlaneLoader label="checking your inbox..." />
+                    <BobLoader doodle="envelope" label="checking your inbox..." />
                 ) : shown.length === 0 && !query ? (
                     <DoodleEmpty
                         doodle="envelope"
@@ -735,9 +737,14 @@ const contacts = StyleSheet.create({
         ...fonts.pageTitle,
         marginBottom: 0,
     },
+    titleBuddy: {
+        marginBottom: 2,
+    },
     titleBlock: {
         minHeight: 74,
-        justifyContent: "flex-start",
+        flexDirection: "row",
+        alignItems: "flex-end",
+        justifyContent: "space-between",
     },
     titleUnderline: {
         marginTop: 1,

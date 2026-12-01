@@ -5,7 +5,7 @@ export type TransitionId =
     | "plane"
     | "scribble"
     | "swing"
-    | "pageflip"
+    | "bloom"
     | "slide"
     | "slide-out";
 export type TransitionSource = { pathname: string; stageBottom?: number };
@@ -19,7 +19,7 @@ type TransitionHost = (
 let host: TransitionHost | undefined;
 let cancelActiveTransition: (() => void) | undefined;
 let busy = false;
-let K = 0.55;
+let K = 0.85; // transition speed: 1 = full length, smaller = faster
 let navigationSequence = 0;
 
 export const d = (ms: number) => ms * K;
@@ -79,7 +79,7 @@ export async function navigateWithTransition(
 export const tabTransitions: Partial<Record<string, TransitionId>> = {
     "/home": "scribble", // marker scribble covers the page, then erases into home
     "/Store": "sticky", // sticky notes slap on and peel off
-    "/Listings": "pageflip", // notebook page turns
+    "/Listings": "bloom", // the gold + button blooms open into the page
     "/Contacts": "plane", // paper plane delivers the inbox
     "/Profile/1": "swing", // profile drops in on its lanyard and swings to rest
 };

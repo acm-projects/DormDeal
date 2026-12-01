@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { Component, ComponentProps, ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, PressableProps, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { colors } from '../../root_styles';
@@ -8,7 +8,19 @@ import { fonts } from './type';
 // Small motion helpers so every page moves the same way.
 // Rule of thumb: short, soft, and only on the way in. Nothing loops except tiny twinkles.
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
+// Animated adds collapsable={false} to whatever it wraps, which react-native-svg passes straight to the DOM on web
+// and React warns about. Strip it before it reaches the SVG path.
+class CleanPath extends Component<ComponentProps<typeof Path> & { collapsable?: boolean }> {
+    render() {
+        const { collapsable: _collapsable, ...rest } = this.props;
+        return <Path {...rest} />;
+    }
+}
+const AnimatedPath = Animated.createAnimatedComponent(CleanPath);
+
+// one knob for how slow the in-page animations play. 1 = original timing, bigger = slower
+export const PACE = 1.8;
+const ms = (n: number) => n * PACE;
 
 // fades + slides a block up when the page opens. index staggers a list (capped so long lists don't wait forever)
 // variants give each page its own feel:
@@ -32,11 +44,11 @@ export const StaggerIn = ({
 }) => {
     const t = useRef(new Animated.Value(0)).current;
     useEffect(() => {
-        const wait = delay + Math.min(index, 7) * (variant === 'pin' ? 90 : 70);
+        const wait = ms(delay + Math.min(index, 7) * (variant === 'pin' ? 90 : 70));
         const anim =
             variant === 'pin' || variant === 'stamp'
-                ? Animated.spring(t, { toValue: 1, friction: variant === 'stamp' ? 7 : 5, tension: 120, delay: wait, useNativeDriver: false })
-                : Animated.timing(t, { toValue: 1, duration: 420, delay: wait, easing: Easing.out(Easing.cubic), useNativeDriver: false });
+                ? Animated.spring(t, { toValue: 1, friction: variant === 'stamp' ? 8 : 6, tension: 40, delay: wait, useNativeDriver: false })
+                : Animated.timing(t, { toValue: 1, duration: ms(420), delay: wait, easing: Easing.out(Easing.cubic), useNativeDriver: false });
         anim.start();
         return () => anim.stop();
     }, [t, index, delay, variant]);
@@ -71,7 +83,7 @@ export const StaggerIn = ({
 export const PinDrop = ({ tilt = 0, style, children }: { tilt?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) => {
     const t = useRef(new Animated.Value(0)).current;
     useEffect(() => {
-        const anim = Animated.spring(t, { toValue: 1, friction: 6, tension: 70, useNativeDriver: false });
+        const anim = Animated.spring(t, { toValue: 1, friction: 6, tension: 28, useNativeDriver: false });
         anim.start();
         return () => anim.stop();
     }, [t]);
@@ -122,8 +134,8 @@ export const DrawSquiggle = ({
     useEffect(() => {
         const anim = Animated.timing(t, {
             toValue: 1,
-            duration: 650,
-            delay,
+            duration: ms(650),
+            delay: ms(delay),
             easing: Easing.inOut(Easing.cubic),
             useNativeDriver: false,
         });
@@ -152,7 +164,7 @@ export const DrawRing = ({ size = 44, color = colors.gold }: { size?: number; co
     useEffect(() => {
         const anim = Animated.timing(t, {
             toValue: 1,
-            duration: 520,
+            duration: ms(520),
             easing: Easing.out(Easing.cubic),
             useNativeDriver: false,
         });
@@ -195,7 +207,7 @@ export const Twinkle = ({
     const pop = useRef(new Animated.Value(0)).current;
     const pulse = useRef(new Animated.Value(0)).current;
     useEffect(() => {
-        const popIn = Animated.spring(pop, { toValue: 1, friction: 4, tension: 90, delay, useNativeDriver: false });
+        const popIn = Animated.spring(pop, { toValue: 1, friction: 5, tension: 40, delay: ms(delay), useNativeDriver: false });
         const anim = !loop ? popIn : Animated.sequence([
             popIn,
             Animated.loop(

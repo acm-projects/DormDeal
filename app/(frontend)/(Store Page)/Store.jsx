@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../root_styles";
 import { DoodleEmpty, PlaneLoader } from "../components/doodles";
 import { PinDrop, StaggerIn, Twinkle } from "../components/motion";
+import { PeekingBuddy } from "../components/buddies";
 import Text, { Header1 } from "../../../src/components/text_styles";
 import Button from "../../../src/components/button";
 import Base from "../../../src/components/base";
@@ -551,6 +552,7 @@ const Store = () => {
     return (
         <Base style={styles.screen}>
             <PinDrop tilt={-0.77} style={styles.catalog_panel}>
+                <PeekingBuddy style={styles.catalog_peek} />
                 <View style={styles.catalog_pin} />
                 <View style={styles.catalog_pin_secondary} />
                 <View style={styles.catalog_title_row}>
@@ -835,6 +837,7 @@ const styles = StyleSheet.create({
         elevation: 10,
         backgroundColor: colors.white,
         padding: 14,
+        marginTop: 40, // room for the buddy peeking over the top
         marginBottom: 14,
         transform: [{ rotate: "-0.77deg" }],
         boxShadow: `3px 5px 8px rgba(42, 42, 42, 0.18)`,
@@ -1059,6 +1062,11 @@ const styles = StyleSheet.create({
         borderRadius: 0,
         padding: 8,
         boxShadow: `2px 4px 7px rgba(42, 42, 42, 0.24)`,
+    },
+    catalog_peek: {
+        position: "absolute",
+        right: 64,
+        top: -56,
     },
     catalog_doodle: {
         marginLeft: 4,

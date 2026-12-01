@@ -14,7 +14,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../root_styles";
 import { PlaneLoader } from "../components/doodles";
-import Doodle from "../components/doodles";
+import { SittingBuddy } from "../components/buddies";
 import { DrawSquiggle, StaggerIn, Twinkle } from "../components/motion";
 import TabBar from "../../../src/components/tab_bar";
 import Calendar from "../../../src/components/calendar";
@@ -977,13 +977,13 @@ const Home = () => {
 
                 <View style={[home.sectionRow, home.calendarHeader]}>
                     <Text style={home.sectionTitle}>Your calendar</Text>
-                    <View style={home.noteRow}>
-                        <Text style={home.sectionNote}>plan ahead!</Text>
-                        <Doodle name="plane" size={26} rotate={-12} />
-                    </View>
                 </View>
 
-                <Calendar />
+                <View style={home.calendarWrap}>
+                    <Calendar />
+                    {/* drawn after the calendar so the dangling legs hang in front of it */}
+                    <SittingBuddy say="plan ahead!" style={home.calendarBuddy} />
+                </View>
             </ScrollView>
 
             <TabBar active="home" />
@@ -1033,6 +1033,16 @@ const home = StyleSheet.create({
     },
     greeting: {
         gap: 2,
+    },
+    calendarWrap: {
+        position: "relative",
+        marginTop: 46,
+    },
+    calendarBuddy: {
+        position: "absolute",
+        right: 14,
+        top: -66, // seat line of the buddy lands on the calendar's top edge
+        zIndex: 5,
     },
     noteRow: {
         flexDirection: "row",

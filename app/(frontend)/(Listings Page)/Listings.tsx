@@ -23,6 +23,7 @@ import { useRouter } from "expo-router";
 import { colors } from "../../root_styles";
 import { DoodleEmpty, PlaneLoader } from "../components/doodles";
 import { PageTitle } from "../components/motion";
+import { SignBuddy } from "../components/buddies";
 import TabBar from "../../../src/components/tab_bar";
 import Base from "../../../src/components/base";
 import { BackButton } from "../../../src/components/design";
@@ -270,7 +271,7 @@ const Listings = () => {
                     </View>
                 ) : listings.length === 0 ? (
                     <DoodleEmpty
-                        doodle="tag"
+                        art={<SignBuddy sign="sell it!" />}
                         title="nothing listed yet"
                         message="Post your first deal and it'll show up here."
                         actionLabel="Post a deal"

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { colors } from '../../root_styles';
@@ -112,28 +112,88 @@ export const DottedTrail = ({ color = colors.maroon, width = 140, height = 60, s
     </View>
 );
 
-// loading state: a paper plane flying along a dotted trail
+// loading state: dots pop in one by one and lead up to a paper plane, like the trail on the deck slides
+const TRAIL_DOTS: [number, number][] = [[4.3, 56.0], [14.1, 55.6], [22.9, 51.6], [30.3, 45.4], [37.1, 38.8], [44.2, 32.7], [52.8, 28.4], [62.5, 27.4], [72.2, 29.4], [81.5, 32.5], [90.4, 36.4], [99.6, 39.1], [108.8, 37.1], [116.4, 31.4], [122.9, 24.7], [129.7, 18.3]];
 export const PlaneLoader = ({ label = 'finding deals...', color = colors.maroon }: { label?: string; color?: string }) => {
     const t = useRef(new Animated.Value(0)).current;
     useEffect(() => {
         const loop = Animated.loop(
-            Animated.timing(t, { toValue: 1, duration: 1700, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+            Animated.sequence([
+                Animated.timing(t, { toValue: 1, duration: 2000, easing: Easing.linear, useNativeDriver: false }),
+                Animated.delay(600),
+                Animated.timing(t, { toValue: 1.25, duration: 400, useNativeDriver: false }),
+            ]),
         );
         loop.start();
         return () => loop.stop();
     }, [t]);
-    const translateX = t.interpolate({ inputRange: [0, 1], outputRange: [-10, 130] });
-    const translateY = t.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [34, 10, 22, 0] });
-    const rotate = t.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: ['-4deg', '-22deg', '6deg', '-18deg'] });
-    const opacity = t.interpolate({ inputRange: [0, 0.12, 0.85, 1], outputRange: [0, 1, 1, 0] });
+    const n = TRAIL_DOTS.length;
+    const fadeOut = t.interpolate({ inputRange: [0, 1, 1.25], outputRange: [1, 1, 0], extrapolate: 'clamp' });
     return (
         <View style={kit.loader} accessibilityLabel={label} accessibilityRole="progressbar">
             <View style={kit.loaderStage}>
-                <DottedTrail color={color} width={160} height={64} style={kit.loaderTrail} />
-                <Animated.View style={[kit.loaderPlane, { opacity, transform: [{ translateX }, { translateY }, { rotate }] }]}>
-                    <Doodle name="plane" color={color} size={36} />
+                {TRAIL_DOTS.map(([x, y], i) => (
+                    <Animated.View
+                        key={i}
+                        style={[
+                            kit.trailDot,
+                            {
+                                left: x - 2,
+                                top: y - 2,
+                                backgroundColor: color,
+                                opacity: Animated.multiply(
+                                    t.interpolate({ inputRange: [i / n, (i + 0.6) / n], outputRange: [0, 1], extrapolate: 'clamp' }),
+                                    fadeOut,
+                                ),
+                            },
+                        ]}
+                    />
+                ))}
+                <Animated.View
+                    style={[
+                        kit.loaderPlane,
+                        {
+                            transform: [
+                                { translateY: t.interpolate({ inputRange: [0, 0.5, 1, 1.25], outputRange: [0, -4, 0, -10], extrapolate: 'clamp' }) },
+                                { rotate: t.interpolate({ inputRange: [0, 0.5, 1, 1.25], outputRange: ['-14deg', '-6deg', '-14deg', '-24deg'], extrapolate: 'clamp' }) },
+                            ],
+                        },
+                    ]}
+                >
+                    <Doodle name="plane" color={color} size={38} />
                 </Animated.View>
             </View>
+            <Text style={[kit.loaderLabel, { color }]}>{label}</Text>
+        </View>
+    );
+};
+
+// loading state without a trail: a doodle that hops in place (used where the page already has a plane transition)
+export const BobLoader = ({ doodle = 'envelope', label = 'loading...', color = colors.maroon }: { doodle?: DoodleName; label?: string; color?: string }) => {
+    const t = useRef(new Animated.Value(0)).current;
+    useEffect(() => {
+        const loop = Animated.loop(
+            Animated.sequence([
+                Animated.timing(t, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+                Animated.timing(t, { toValue: 0, duration: 420, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+                Animated.delay(260),
+            ]),
+        );
+        loop.start();
+        return () => loop.stop();
+    }, [t]);
+    return (
+        <View style={kit.loader} accessibilityLabel={label} accessibilityRole="progressbar">
+            <Animated.View
+                style={{
+                    transform: [
+                        { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) },
+                        { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['-4deg', '6deg'] }) },
+                    ],
+                }}
+            >
+                <Doodle name={doodle} color={color} size={46} />
+            </Animated.View>
             <Text style={[kit.loaderLabel, { color }]}>{label}</Text>
         </View>
     );
@@ -142,13 +202,15 @@ export const PlaneLoader = ({ label = 'finding deals...', color = colors.maroon 
 // empty state: a taped-on note with a doodle, a handwritten line and an optional button
 export const DoodleEmpty = ({
     doodle,
+    art,
     title,
     message,
     actionLabel,
     onAction,
     style,
 }: {
-    doodle: DoodleName;
+    doodle?: DoodleName;
+    art?: ReactNode;
     title: string;
     message?: string;
     actionLabel?: string;
@@ -157,7 +219,7 @@ export const DoodleEmpty = ({
 }) => (
     <View style={[kit.note, style]}>
         <View style={kit.tape} />
-        <Doodle name={doodle} size={76} sparkles />
+        {art ?? (doodle ? <Doodle name={doodle} size={76} sparkles /> : null)}
         <Text style={kit.noteTitle}>{title}</Text>
         {message ? <Text style={kit.noteMessage}>{message}</Text> : null}
         {actionLabel && onAction ? (
@@ -175,18 +237,19 @@ const kit = StyleSheet.create({
         paddingVertical: 24,
     },
     loaderStage: {
-        width: 170,
+        width: 190,
         height: 70,
     },
-    loaderTrail: {
+    trailDot: {
         position: 'absolute',
-        left: 0,
-        top: 4,
+        width: 4,
+        height: 4,
+        borderRadius: 2,
     },
     loaderPlane: {
         position: 'absolute',
-        left: 0,
-        top: 0,
+        left: 134,
+        top: -12,
     },
     loaderLabel: {
         marginTop: 6,

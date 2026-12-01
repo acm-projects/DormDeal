@@ -8,4 +8,5 @@
 .dd-transition-stage .plane{z-index:20;left:0;top:0;width:80px;height:50px;filter:drop-shadow(3px 5px 4px #0005)}
 .dd-transition-stage .trail{inset:0;z-index:12;width:100%;height:100%}
 .dd-transition-stage .scribble-word{z-index:30;left:50%;top:50%;font:700 46px/1 var(--hand);color:#fffce2;white-space:nowrap;opacity:0}
-.dd-transition-stage .flip-shade{inset:0;z-index:1;background:#2a1a12;opacity:0}
+.dd-transition-stage .bloom{z-index:20;border-radius:50%;background:#FFE27A;transform:scale(.02)}
+.dd-transition-stage .bloom-word{z-index:30;left:50%;top:50%;font:700 52px/1 var(--hand);color:#800000;white-space:nowrap;opacity:0}

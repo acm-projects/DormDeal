@@ -243,24 +243,36 @@ export async function runBrowserTransition(stage, a, b, id) {
                 ),
             ]);
         },
-        pageflip: async () => {
-            a.style.zIndex = 2;
-            b.style.zIndex = 1;
-            a.style.transformOrigin = "0% 50%";
-            a.style.backfaceVisibility = "hidden";
-            const shade = el("div", "flip-shade");
+        bloom: async () => {
+            const { W, H } = dims();
+            a.style.zIndex = 1;
+            b.style.zIndex = 0;
+            // grow from where the + button sits, just under the stage
+            const cx = W / 2,
+                cy = H + 26,
+                R = Math.hypot(Math.max(cx, W - cx), cy) + 8;
+            const circle = el("div", "bloom");
+            circle.style.cssText += `left:${cx - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px`;
+            const word = el("div", "bloom-word", "let's sell!");
+            await animate(
+                circle,
+                [{ transform: "scale(0.02)" }, { transform: "scale(1)" }],
+                { duration: d(620), easing: "cubic-bezier(.65,0,.35,1)" },
+            );
+            a.style.visibility = "hidden";
+            await animate(
+                word,
+                [
+                    { opacity: 0, transform: "translate(-50%,-50%) scale(.8) rotate(-8deg)" },
+                    { opacity: 1, transform: "translate(-50%,-50%) scale(1) rotate(-4deg)" },
+                ],
+                { duration: d(300), easing: "cubic-bezier(.2,.9,.3,1.4)" },
+            );
+            await sleep(d(260));
             await Promise.all([
-                animate(
-                    a,
-                    [
-                        { transform: "perspective(1400px) rotateY(0deg)", boxShadow: "0 0 0 #0000" },
-                        { transform: "perspective(1400px) rotateY(-28deg)", boxShadow: "18px 0 30px #0003", offset: 0.35 },
-                        { transform: "perspective(1400px) rotateY(-100deg)", boxShadow: "40px 0 40px #0000" },
-                    ],
-                    { duration: d(720), easing: "cubic-bezier(.45,.05,.55,.95)" },
-                ),
-                animate(shade, [{ opacity: 0.35 }, { opacity: 0 }], {
-                    duration: d(720),
+                animate(word, [{ opacity: 1 }, { opacity: 0 }], { duration: d(220) }),
+                animate(circle, [{ opacity: 1 }, { opacity: 0 }], {
+                    duration: d(420),
                     easing: "ease-out",
                 }),
             ]);

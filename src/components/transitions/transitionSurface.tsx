@@ -583,42 +583,65 @@ function Swing({ scene }: { scene: NativeScene }) {
     );
 }
 
-// listings: the old page turns like a notebook page
-function PageFlip({ scene }: { scene: NativeScene }) {
-    const [turn] = useState(() => new Animated.Value(0));
-    useTimeline(scene, ({ animate }) =>
-        animate(turn, 720, { easing: Easing.bezier(0.45, 0.05, 0.55, 0.95) }),
-    );
+// listings: the gold + button blooms open into the page
+function Bloom({ scene }: { scene: NativeScene }) {
+    const width = scene.width,
+        height = scene.height - scene.bottom,
+        cx = width / 2,
+        cy = height + 26,
+        radius = Math.hypot(Math.max(cx, width - cx), cy) + 8;
+    const [grow] = useState(() => new Animated.Value(0));
+    const [fade] = useState(() => new Animated.Value(1));
+    const [word] = useState(() => new Animated.Value(0));
+    const [fromOpacity] = useState(() => new Animated.Value(1));
+    useTimeline(scene, async ({ animate, pause }) => {
+        await animate(grow, 620, { easing: Easing.bezier(0.65, 0, 0.35, 1) });
+        fromOpacity.setValue(0);
+        await animate(word, 300, { easing: overshoot });
+        await pause(260);
+        await Promise.all([
+            animate(word, 220, { to: 0 }),
+            animate(fade, 420, { to: 0, easing: Easing.out(Easing.quad) }),
+        ]);
+    });
     return (
         <>
             <ScreenImage uri={scene.to} scene={scene} />
             <Animated.View
+                style={[StyleSheet.absoluteFill, { opacity: fromOpacity }]}
+            >
+                <ScreenImage uri={scene.from} scene={scene} />
+            </Animated.View>
+            <Animated.View
                 pointerEvents="none"
                 style={[
-                    StyleSheet.absoluteFill,
-                    styles.flipShade,
-                    { opacity: interp(turn, 0.35, 0) },
+                    styles.bloom,
+                    {
+                        left: cx - radius,
+                        top: cy - radius,
+                        width: radius * 2,
+                        height: radius * 2,
+                        borderRadius: radius,
+                        opacity: fade,
+                        transform: [{ scale: interp(grow, 0.02, 1) }],
+                    },
                 ]}
             />
             <Animated.View
+                pointerEvents="none"
                 style={[
-                    StyleSheet.absoluteFill,
-                    styles.flipPage,
+                    styles.scribbleWordWrap,
+                    { height },
                     {
-                        backfaceVisibility: "hidden",
+                        opacity: word,
                         transform: [
-                            { perspective: 1400 },
-                            {
-                                rotateY: turn.interpolate({
-                                    inputRange: [0, 0.35, 1],
-                                    outputRange: ["0deg", "-28deg", "-100deg"],
-                                }),
-                            },
+                            { scale: interp(word, 0.8, 1) },
+                            { rotate: "-4deg" },
                         ],
                     },
                 ]}
             >
-                <ScreenImage uri={scene.from} scene={scene} />
+                <Text style={styles.bloomWord}>let&apos;s sell!</Text>
             </Animated.View>
         </>
     );
@@ -629,7 +652,7 @@ const nativeEffects = {
     plane: Plane,
     scribble: Scribble,
     swing: Swing,
-    pageflip: PageFlip,
+    bloom: Bloom,
     slide: Slide,
     "slide-out": SlideOut,
 };
@@ -739,8 +762,13 @@ const styles = StyleSheet.create({
         transformOrigin: "50% -40px",
         boxShadow: "0 10px 30px #0004",
     },
-    flipShade: { backgroundColor: "#2a1a12" },
-    flipPage: { transformOrigin: "0% 50%" },
+    bloom: { position: "absolute", backgroundColor: "#FFE27A" },
+    bloomWord: {
+        fontFamily: "Caveat",
+        fontWeight: "700",
+        fontSize: 52,
+        color: "#800000",
+    },
     plane: {
         position: "absolute",
         left: 0,
