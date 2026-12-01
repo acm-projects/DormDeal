@@ -7,14 +7,15 @@ import {
     Pressable,
     Animated,
     PanResponder,
-    ActivityIndicator,
     Image,
     useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import Svg, { Path } from "react-native-svg";
 import { colors } from "../../root_styles";
+import { PlaneLoader } from "../components/doodles";
+import Doodle from "../components/doodles";
+import { DrawSquiggle, StaggerIn, Twinkle } from "../components/motion";
 import TabBar from "../../../src/components/tab_bar";
 import Calendar from "../../../src/components/calendar";
 import { items } from "../../../data/items";
@@ -29,6 +30,7 @@ import {
     type MarketplaceListing,
 } from "../../../lib/api/listings";
 import { supabase } from "../../../lib/supabase";
+import { fonts } from "../components/type";
 
 // what one pickup looks like
 type Pickup = {
@@ -846,13 +848,16 @@ const Home = () => {
             >
                 {/* greeting on the left, avatar on the right */}
                 <View style={home.headerRow}>
-                    <View style={home.greeting}>
-                        <Text style={home.hello}>Hello,</Text>
+                    <StaggerIn style={home.greeting}>
+                        <View style={home.helloRow}>
+                            <Text style={home.hello}>Hello,</Text>
+                            <Twinkle size={20} delay={500} />
+                        </View>
                         <Text style={home.name}>{userName}</Text>
                         <Text style={home.subtitle}>
                             What are you looking for today?
                         </Text>
-                    </View>
+                    </StaggerIn>
 
                     <View style={home.profileActions}>
                         <Pressable
@@ -880,22 +885,16 @@ const Home = () => {
                     <View style={home.sectionRow}>
                         <View style={home.recommendedTitle}>
                             <Text style={home.sectionTitle}>Recommended</Text>
-                            <Svg
+                            <DrawSquiggle
                                 width={126}
-                                height={8}
-                                viewBox="0 0 126 8"
+                                delay={350}
                                 style={home.squiggle}
-                            >
-                                <Path
-                                    d="M1 4 C13 1, 22 7, 35 4 S57 1, 70 4 S92 7, 105 4 S118 2, 125 4"
-                                    stroke={colors.maroon}
-                                    strokeWidth={2.5}
-                                    strokeLinecap="round"
-                                    fill="none"
-                                />
-                            </Svg>
+                            />
                         </View>
-                        <Text style={home.sectionNote}>just for you!</Text>
+                        <View style={home.noteRow}>
+                            <Text style={home.sectionNote}>just for you!</Text>
+                            <Twinkle name="heart" size={20} delay={700} loop={false} rotate={8} />
+                        </View>
                     </View>
                     <Pressable
                         style={home.seeAll}
@@ -907,7 +906,7 @@ const Home = () => {
 
                 {loadingRecs ? (
                     <View style={home.loadingRecommendations}>
-                        <ActivityIndicator color={colors.maroon} />
+                        <PlaneLoader label="finding deals for you..." />
                     </View>
                 ) : (
                     <CardStack
@@ -966,8 +965,10 @@ const Home = () => {
                         },
                     ]}
                 >
-                    {shown.map((p) => (
-                        <PickupCard key={p.id} pickup={p} />
+                    {shown.map((p, i) => (
+                        <StaggerIn key={p.id} index={i} delay={200} variant="slide">
+                            <PickupCard pickup={p} />
+                        </StaggerIn>
                     ))}
                     {shown.length === 0 && (
                         <Text style={home.emptyText}>No pickups yet!</Text>
@@ -976,7 +977,10 @@ const Home = () => {
 
                 <View style={[home.sectionRow, home.calendarHeader]}>
                     <Text style={home.sectionTitle}>Your calendar</Text>
-                    <Text style={home.sectionNote}>plan ahead!</Text>
+                    <View style={home.noteRow}>
+                        <Text style={home.sectionNote}>plan ahead!</Text>
+                        <Doodle name="plane" size={26} rotate={-12} />
+                    </View>
                 </View>
 
                 <Calendar />
@@ -1029,6 +1033,16 @@ const home = StyleSheet.create({
     },
     greeting: {
         gap: 2,
+    },
+    noteRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 3,
+    },
+    helloRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
     },
     hello: {
         fontSize: 30,
@@ -1090,11 +1104,8 @@ const home = StyleSheet.create({
         marginTop: 24,
     },
     sectionTitle: {
+        ...fonts.sectionTitle,
         flexShrink: 1,
-        fontSize: 22,
-        fontWeight: "700",
-        color: colors.ink,
-        fontFamily: "Outfit",
     },
     recommendedTitle: {
         position: "relative",
@@ -1105,9 +1116,7 @@ const home = StyleSheet.create({
         bottom: -7,
     },
     sectionNote: {
-        fontSize: 20,
-        color: colors.maroon,
-        fontFamily: "Caveat",
+        ...fonts.note,
         transform: [
             {
                 rotate: "-4deg",

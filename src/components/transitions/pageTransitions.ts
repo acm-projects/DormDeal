@@ -1,6 +1,13 @@
 import { colors } from "../../../app/root_styles";
 
-export type TransitionId = "sticky" | "plane" | "slide" | "slide-out";
+export type TransitionId =
+    | "sticky"
+    | "plane"
+    | "scribble"
+    | "swing"
+    | "pageflip"
+    | "slide"
+    | "slide-out";
 export type TransitionSource = { pathname: string; stageBottom?: number };
 
 type TransitionHost = (
@@ -68,10 +75,30 @@ export async function navigateWithTransition(
     }
 }
 
+// every tab gets its own move, all from the same sketchbook world
 export const tabTransitions: Partial<Record<string, TransitionId>> = {
-    "/Store": "sticky",
-    "/Contacts": "plane",
+    "/home": "scribble", // marker scribble covers the page, then erases into home
+    "/Store": "sticky", // sticky notes slap on and peel off
+    "/Listings": "pageflip", // notebook page turns
+    "/Contacts": "plane", // paper plane delivers the inbox
+    "/Profile/1": "swing", // profile drops in on its lanyard and swings to rest
 };
+
+// shared path for the scribble transition: a fat marker zig-zag that covers the screen
+export function scribblePath(W: number, H: number, rows = 7) {
+    const rowH = H / rows;
+    let path = `M ${-60} ${rowH * 0.5}`;
+    for (let i = 0; i < rows; i += 1) {
+        const y = rowH * (i + 0.5);
+        const goingRight = i % 2 === 0;
+        const x1 = goingRight ? W + 60 : -60;
+        const wobble = (i % 3) * 10 - 10;
+        path += ` C ${goingRight ? W * 0.3 : W * 0.7} ${y - 26 + wobble}, ${goingRight ? W * 0.7 : W * 0.3} ${y + 26 - wobble}, ${x1} ${y}`;
+        if (i < rows - 1) path += ` Q ${x1 + (goingRight ? 50 : -50)} ${y + rowH / 2}, ${x1} ${y + rowH}`;
+    }
+    const length = rows * (W + 160) * 1.08 + (rows - 1) * rowH * 1.6;
+    return { path, length, stroke: rowH * 1.45 };
+}
 
 /** Only tabs with a named transition receive an animation. */
 export function getTabTransition(

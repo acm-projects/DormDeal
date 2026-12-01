@@ -16,6 +16,7 @@ import { BackButton, PrimaryButton } from "../../../src/components/design";
 import { colors } from "../../root_styles";
 import { signInWithMicrosoft, signUpWithPassword } from "../../../lib/auth";
 import MicrosoftLogo from "../../../assets/images/microsoft.png";
+import { fonts } from "../components/type";
 const SignUp = () => {
     const router = useRouter();
     const [name, setName] = useState("");
@@ -213,11 +214,8 @@ const styles = StyleSheet.create({
         paddingBottom: 18,
     },
     title: {
+        ...fonts.heroTitle,
         textAlign: "center",
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontSize: 64,
-        fontWeight: "700",
         marginTop: 80,
         marginBottom: 60,
     },

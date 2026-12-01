@@ -18,6 +18,7 @@ import { colors } from "../../root_styles";
 import { signInWithMicrosoft, signInWithPassword } from "../../../lib/auth";
 import { supabase } from "../../../lib/supabase";
 import MicrosoftLogo from "../../../assets/images/microsoft.png";
+import { fonts } from "../components/type";
 export default function Login() {
     const router = useRouter();
     const [email, setEmail] = useState("");
@@ -196,13 +197,9 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     title: {
+        ...fonts.heroTitle,
         textAlign: "center",
         marginBottom: 42,
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontWeight: "700",
-        fontSize: 58,
-        letterSpacing: -2,
     },
     form: {
         paddingHorizontal: 16,

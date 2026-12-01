@@ -21,6 +21,7 @@ import {
 } from "../../../src/components/design";
 import { colors } from "../../root_styles";
 import { supabase } from "../../../lib/supabase";
+import { fonts } from "../components/type";
 const groups = [
     {
         title: "Marketplace & Orders",
@@ -752,10 +753,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.gold,
     },
     savedTitle: {
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontSize: 44,
-        fontWeight: "800",
+        ...fonts.pageTitle,
         zIndex: 1,
     },
     sort: {

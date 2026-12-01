@@ -21,9 +21,11 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { colors } from "../../root_styles";
+import { DoodleEmpty, PlaneLoader } from "../components/doodles";
+import { PageTitle } from "../components/motion";
 import TabBar from "../../../src/components/tab_bar";
 import Base from "../../../src/components/base";
-import { BackButton, Squiggle } from "../../../src/components/design";
+import { BackButton } from "../../../src/components/design";
 import {
     deleteListing,
     getMyListings,
@@ -229,8 +231,12 @@ const Listings = () => {
                 <View style={styles.header}>
                     <View>
                         <BackButton onPress={() => router.back()} />
-                        <Text style={styles.heading}>my listings</Text>
-                        <Squiggle />
+                        <PageTitle
+                            text="my listings"
+                            doodle="tag"
+                            underline={170}
+                            style={styles.heading}
+                        />
                         <Text style={styles.count}>
                             {listings.length} listings
                         </Text>
@@ -254,10 +260,7 @@ const Listings = () => {
                 </View>
 
                 {loading ? (
-                    <ActivityIndicator
-                        style={styles.loader}
-                        color={colors.maroon}
-                    />
+                    <PlaneLoader label="pulling up your listings..." />
                 ) : error ? (
                     <View style={styles.messageCard}>
                         <Text style={styles.error}>{error}</Text>
@@ -266,15 +269,13 @@ const Listings = () => {
                         </Pressable>
                     </View>
                 ) : listings.length === 0 ? (
-                    <View style={styles.messageCard}>
-                        <Text style={styles.emptyTitle}>
-                            Nothing listed yet
-                        </Text>
-                        <Text style={styles.emptyText}>
-                            Create your first listing to start selling on
-                            campus.
-                        </Text>
-                    </View>
+                    <DoodleEmpty
+                        doodle="tag"
+                        title="nothing listed yet"
+                        message="Post your first deal and it'll show up here."
+                        actionLabel="Post a deal"
+                        onAction={() => router.push("/Create Listing")}
+                    />
                 ) : (
                     listings.map((listing) => (
                         <View key={listing.listing_id} style={styles.card}>
@@ -572,11 +573,6 @@ const styles = StyleSheet.create({
         marginBottom: 8,
     },
     heading: {
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontWeight: "800",
-        fontSize: 46,
-        letterSpacing: -2,
         marginTop: 22,
     },
     count: {

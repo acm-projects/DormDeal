@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import Base from "../../../../src/components/base";
 import { colors } from "../../../root_styles";
+import { fonts } from "../../components/type";
 
 const CONFETTI = [
     {
@@ -468,12 +469,8 @@ const confirmUI = StyleSheet.create({
         color: "#C0392B",
     },
     title: {
+        ...fonts.heroTitle,
         marginTop: 12,
-        fontFamily: "Outfit",
-        fontWeight: "700",
-        fontSize: 42,
-        letterSpacing: -1.5,
-        color: colors.maroon,
     },
     plan: {
         fontFamily: "Caveat",
