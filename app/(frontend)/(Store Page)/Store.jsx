@@ -198,13 +198,16 @@ const Service_Card = ({ service }) => {
                 accessibilityLabel={`Open ${service.title}`}
             >
                 <View style={[styles.cardPhoto, styles.servicePhoto]}>
-                    <View style={styles.serviceIcon}>
-                        <Ionicons
-                            name={service.icon}
-                            size={34}
-                            color={colors.maroon}
-                        />
-                    </View>
+                    <Image
+                        source={service.image}
+                        style={styles.cardPhotoImage}
+                        resizeMode="cover"
+                        accessibilityLabel={`${service.category} service`}
+                    />
+                    <View
+                        pointerEvents="none"
+                        style={styles.cardPhotoShadow}
+                    />
                 </View>
                 <View style={styles.cardInfo}>
                     <NativeText style={styles.cardTitle} numberOfLines={2}>
@@ -1220,16 +1223,6 @@ const styles = StyleSheet.create({
     },
     servicePhoto: {
         backgroundColor: colors.goldLight,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    serviceIcon: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        backgroundColor: colors.white,
-        alignItems: "center",
-        justifyContent: "center",
     },
     rateUnit: {
         fontSize: 14,

@@ -8,6 +8,7 @@ export type Service = {
     rateUnit: string;    // what the rate is per: '/hr', '/session', or '' for a flat rate
     category: string;    // same service categories as Create Listing
     icon: string;        // Ionicons name shown on the card and page header
+    image: number;       // bundled photo shown on the catalog card and listing page
     description: string;
     availability: string;
     location: string;
@@ -27,6 +28,7 @@ export const services: Service[] = [
         rateUnit: "/hr",
         category: "Tutoring",
         icon: "school-outline",
+        image: require("../assets/images/services/calculus-tutoring.png"),
         description:
             "Math major, aced both. I go over homework, quiz prep, and the stuff your professor skipped. Bring your notes and questions.",
         availability: "Mon–Thu evenings",
@@ -43,6 +45,7 @@ export const services: Service[] = [
         rateUnit: "",
         category: "Rides",
         icon: "car-outline",
+        image: require("../assets/images/services/airport-rides.png"),
         description:
             "I have a car and go to DFW and the H Mart on Fridays. Split the gas, bring your bags. Up to 3 people per trip.",
         availability: "Fridays & Sundays",
@@ -59,6 +62,7 @@ export const services: Service[] = [
         rateUnit: "/session",
         category: "Haircuts",
         icon: "cut-outline",
+        image: require("../assets/images/services/haircuts.png"),
         description:
             "Clean fades, tapers and trims. I bring clippers and a cape, you bring a reference pic. Takes about 30 minutes.",
         availability: "Tue & Thu afternoons",
@@ -75,6 +79,7 @@ export const services: Service[] = [
         rateUnit: "/hr",
         category: "Move-out help",
         icon: "cube-outline",
+        image: require("../assets/images/services/move-out-help.png"),
         description:
             "Two of us with a hand truck. We carry boxes, mini fridges and furniture between dorms or down to your car.",
         availability: "Weekends",
@@ -91,6 +96,7 @@ export const services: Service[] = [
         rateUnit: "",
         category: "Study guides",
         icon: "document-text-outline",
+        image: require("../assets/images/services/orgo-study-guide.png"),
         description:
             "My full Orgo I notes: every mechanism, color-coded, plus practice problems with worked answers. Sent as a PDF.",
         availability: "Anytime",
@@ -107,6 +113,7 @@ export const services: Service[] = [
         rateUnit: "/session",
         category: "Other",
         icon: "laptop-outline",
+        image: require("../assets/images/services/laptop-setup.png"),
         description:
             "Slow laptop? I clear junk, set up backups, install class software, and get you on campus Wi-Fi and printing.",
         availability: "Weekday mornings",
