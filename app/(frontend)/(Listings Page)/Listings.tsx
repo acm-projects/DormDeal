@@ -16,6 +16,7 @@ import {
     StyleSheet,
     Text,
     TextInput,
+    useWindowDimensions,
     View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -78,6 +79,8 @@ const ActionReveal = ({
     );
 };
 const Listings = () => {
+    const { width: viewportWidth } = useWindowDimensions();
+    const isCompactHeader = viewportWidth < 360;
     const router = useRouter();
     const [listings, setListings] = useState<ListingWithImage[]>([]);
     const [loading, setLoading] = useState(true);
@@ -225,18 +228,34 @@ const Listings = () => {
             <ScrollView
                 contentContainerStyle={styles.content}
                 keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
             >
-                <View style={styles.header}>
-                    <View>
+                <View
+                    style={[
+                        styles.header,
+                        isCompactHeader && styles.compactHeader,
+                    ]}
+                >
+                    <View style={styles.headerTitle}>
                         <BackButton onPress={() => router.back()} />
-                        <Text style={styles.heading}>my listings</Text>
+                        <Text
+                            style={styles.heading}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.8}
+                        >
+                            my listings
+                        </Text>
                         <Squiggle />
                         <Text style={styles.count}>
                             {listings.length} listings
                         </Text>
                     </View>
                     <Pressable
-                        style={styles.createButton}
+                        style={[
+                            styles.createButton,
+                            isCompactHeader && styles.compactCreateButton,
+                        ]}
                         onPress={() => router.push("/Create Listing")}
                     >
                         <Ionicons name="add" size={22} color={colors.white} />
@@ -554,13 +573,11 @@ const Listings = () => {
 };
 const styles = StyleSheet.create({
     screen: {
-        paddingLeft: 0,
-        paddingRight: 0,
         paddingBottom: 0,
     },
     content: {
-        // Keep the side gutters inside the scroll viewport so shadows can extend into them.
-        paddingHorizontal: 20,
+        // Base provides the shared 20px safe-area-aware page gutter.
+        paddingHorizontal: 0,
         paddingTop: 0,
         paddingBottom: 130,
         gap: 14,
@@ -569,7 +586,16 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "flex-end",
         justifyContent: "space-between",
+        gap: 8,
         marginBottom: 8,
+    },
+    headerTitle: {
+        flex: 1,
+        minWidth: 0,
+    },
+    compactHeader: {
+        flexDirection: "column",
+        alignItems: "stretch",
     },
     heading: {
         color: colors.maroon,
@@ -588,11 +614,20 @@ const styles = StyleSheet.create({
     createButton: {
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "center",
         gap: 5,
+        flexShrink: 0,
+        minWidth: 126,
         backgroundColor: colors.maroon,
         borderRadius: cardStackRadius,
-        paddingHorizontal: 16,
+        paddingHorizontal: 8,
         height: 48,
+    },
+    compactCreateButton: {
+        alignSelf: "stretch",
+        minWidth: 0,
+        justifyContent: "center",
+        paddingHorizontal: 6,
     },
     createText: {
         color: colors.white,

@@ -10,6 +10,8 @@ const Base = ({ style = {}, children }) => {
                 {
                     paddingTop: Math.max(insets.top + 16, 24),
                     paddingBottom: insets.bottom + 16,
+                    paddingLeft: Math.max(insets.left, 20),
+                    paddingRight: Math.max(insets.right, 20),
                 },
                 style,
             ]}

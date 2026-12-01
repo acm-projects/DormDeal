@@ -476,6 +476,197 @@ const DetailSettings = ({
         </Base>
     );
 };
+
+type VerificationState = "unverified" | "pending" | "verified";
+
+const AccountDetails = ({ onBack }: { onBack: () => void }) => {
+    const [verificationState, setVerificationState] =
+        useState<VerificationState>("unverified");
+    const [schoolId, setSchoolId] = useState("");
+    const [schoolEmail, setSchoolEmail] = useState("");
+    const [message, setMessage] = useState("");
+    const [deleteVisible, setDeleteVisible] = useState(false);
+    const [deleteMessage, setDeleteMessage] = useState("");
+
+    const submitVerification = () => {
+        if (!schoolId.trim() || !schoolEmail.trim()) {
+            setMessage("Enter your school ID and school email to continue.");
+            return;
+        }
+        if (!/^\S+@\S+\.\S+$/.test(schoolEmail.trim())) {
+            setMessage("Enter a valid school email.");
+            return;
+        }
+
+        setMessage("");
+        setVerificationState("pending");
+    };
+
+    const isPending = verificationState === "pending";
+    const isVerified = verificationState === "verified";
+    const statusIcon = isVerified
+        ? "checkmark"
+        : isPending
+          ? "time-outline"
+          : "close";
+    const statusTitle = isVerified
+        ? "Student account verified"
+        : isPending
+          ? "Currently Verifying Student Account..."
+          : "Unverified Student Account";
+    const statusCopy = isVerified
+        ? "Your student status is confirmed."
+        : isPending
+          ? "We received your details and will review them shortly."
+          : "Limited Access to DormDeal";
+
+    return (
+        <Base style={styles.screen}>
+            <SettingsScene>
+                <ScrollView
+                    contentContainerStyle={styles.savedContent}
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                >
+                    <SettingReveal delay={0}>
+                        <View style={styles.backInset}>
+                            <BackButton onPress={onBack} />
+                        </View>
+                    </SettingReveal>
+                    <SettingReveal delay={90}>
+                        <View style={styles.savedHeader}>
+                            <View
+                                style={[
+                                    styles.highlighter,
+                                    styles.accountDetailsHighlighter,
+                                ]}
+                            />
+                            <Text style={styles.savedTitle}>Account Details</Text>
+                        </View>
+                    </SettingReveal>
+                    <SettingReveal delay={180}>
+                        <View style={styles.verificationCard}>
+                            <View
+                                style={[
+                                    styles.shieldCircle,
+                                    isVerified && styles.shieldVerified,
+                                    isPending && styles.shieldPending,
+                                ]}
+                            >
+                                <Ionicons
+                                    name="shield"
+                                    size={62}
+                                    color={colors.white}
+                                />
+                                <View
+                                    style={[
+                                        styles.shieldStatus,
+                                        isVerified && styles.shieldStatusVerified,
+                                        isPending && styles.shieldStatusPending,
+                                    ]}
+                                >
+                                    <Ionicons
+                                        name={statusIcon as any}
+                                        size={22}
+                                        color={colors.white}
+                                    />
+                                </View>
+                            </View>
+                            <Text style={styles.verificationTitle}>{statusTitle}</Text>
+                            <Text style={styles.verificationCopy}>{statusCopy}</Text>
+                        </View>
+                    </SettingReveal>
+
+                    {!isVerified && !isPending ? (
+                        <SettingReveal delay={250}>
+                            <View style={styles.verificationForm}>
+                                <Text style={styles.formLabel}>School ID</Text>
+                                <TextInput
+                                    value={schoolId}
+                                    onChangeText={setSchoolId}
+                                    placeholder="Enter your school ID"
+                                    placeholderTextColor={colors.mutedLight}
+                                    style={styles.verificationInput}
+                                    autoCapitalize="characters"
+                                    autoCorrect={false}
+                                />
+                                <Text style={styles.formLabel}>School email</Text>
+                                <TextInput
+                                    value={schoolEmail}
+                                    onChangeText={setSchoolEmail}
+                                    placeholder="you@school.edu"
+                                    placeholderTextColor={colors.mutedLight}
+                                    style={styles.verificationInput}
+                                    keyboardType="email-address"
+                                    autoCapitalize="none"
+                                    autoCorrect={false}
+                                />
+                                {!!message && (
+                                    <Text accessibilityRole="alert" style={styles.formError}>
+                                        {message}
+                                    </Text>
+                                )}
+                                <Pressable
+                                    accessibilityRole="button"
+                                    onPress={submitVerification}
+                                    style={styles.verifyButton}
+                                >
+                                    <Text style={styles.verifyButtonText}>
+                                        Verify account
+                                    </Text>
+                                </Pressable>
+                            </View>
+                        </SettingReveal>
+                    ) : null}
+
+                    <SettingReveal delay={320}>
+                        <View style={styles.deleteSection}>
+                            <Text style={styles.deleteTitle}>Delete Account</Text>
+                            <Text style={styles.deleteCopy}>
+                                Permanently remove your account and its data.
+                            </Text>
+                            <Pressable
+                                onPress={() => setDeleteVisible(true)}
+                                style={styles.deleteButton}
+                            >
+                                <Ionicons
+                                    name="trash-outline"
+                                    size={22}
+                                    color={colors.white}
+                                />
+                                <Text style={styles.logoutText}>Delete Account</Text>
+                            </Pressable>
+                            {!!deleteMessage && (
+                                <Text
+                                    accessibilityRole="alert"
+                                    style={styles.deleteMessage}
+                                >
+                                    {deleteMessage}
+                                </Text>
+                            )}
+                        </View>
+                    </SettingReveal>
+                </ScrollView>
+            </SettingsScene>
+            <OptionSheet
+                visible={deleteVisible}
+                title="Delete your account?"
+                options={["Cancel", "Delete Account"]}
+                selected={-1}
+                onClose={() => setDeleteVisible(false)}
+                onSelect={(index) => {
+                    if (index === 1) {
+                        setDeleteVisible(false);
+                        setDeleteMessage(
+                            "Account deletion is not available yet. Please contact support.",
+                        );
+                    }
+                }}
+            />
+        </Base>
+    );
+};
+
 const Settings = () => {
     const router = useRouter();
     const [saved, setSaved] = useState(false);
@@ -495,6 +686,8 @@ const Settings = () => {
         }))
         .filter((group) => group.rows.length > 0);
     if (saved) return <SavedListings onBack={() => setSaved(false)} />;
+    if (detail === "Account Details")
+        return <AccountDetails onBack={() => setDetail(null)} />;
     if (detail)
         return <DetailSettings title={detail} onBack={() => setDetail(null)} />;
     return (
@@ -672,13 +865,11 @@ const styles = StyleSheet.create({
     settingsCard: {
         marginHorizontal: 0,
         backgroundColor: colors.white,
-        filter: `drop-shadow(0px 3px 2px rgba(0, 0, 0, 0.14))`,
     },
     savedCard: {
         marginHorizontal: 0,
         marginTop: 48,
         backgroundColor: colors.white,
-        filter: `drop-shadow(0px 3px 2px rgba(0, 0, 0, 0.14))`,
     },
     settingRow: {
         minHeight: 76,
@@ -737,6 +928,144 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         fontSize: 17,
     },
+    verificationCard: {
+        marginTop: 38,
+        alignItems: "center",
+        backgroundColor: colors.white,
+        paddingHorizontal: 24,
+        paddingVertical: 30,
+    },
+    shieldCircle: {
+        width: 116,
+        height: 116,
+        borderRadius: 58,
+        backgroundColor: colors.maroon,
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+    },
+    shieldVerified: {
+        backgroundColor: colors.sage,
+    },
+    shieldPending: {
+        backgroundColor: colors.mustard,
+    },
+    shieldStatus: {
+        position: "absolute",
+        right: -2,
+        bottom: 2,
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        backgroundColor: colors.maroonDark,
+        borderWidth: 3,
+        borderColor: colors.white,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    shieldStatusVerified: {
+        backgroundColor: colors.activeGreen,
+    },
+    shieldStatusPending: {
+        backgroundColor: colors.tileRed,
+    },
+    verificationTitle: {
+        color: colors.ink,
+        fontFamily: "Outfit",
+        fontWeight: "800",
+        fontSize: 23,
+        textAlign: "center",
+        marginTop: 18,
+    },
+    verificationCopy: {
+        color: colors.muted,
+        fontFamily: "Outfit",
+        fontSize: 16,
+        lineHeight: 22,
+        textAlign: "center",
+        marginTop: 8,
+    },
+    verificationForm: {
+        marginTop: 18,
+        backgroundColor: colors.white,
+        padding: 18,
+    },
+    formLabel: {
+        color: colors.maroon,
+        fontFamily: "Outfit",
+        fontSize: 15,
+        fontWeight: "700",
+        marginBottom: 7,
+    },
+    verificationInput: {
+        minHeight: 50,
+        backgroundColor: colors.cream,
+        color: colors.ink,
+        fontFamily: "Outfit",
+        fontSize: 17,
+        paddingHorizontal: 14,
+        marginBottom: 16,
+        borderWidth: 1,
+        borderColor: colors.divider,
+    },
+    formError: {
+        color: colors.maroonLight,
+        fontFamily: "Outfit",
+        fontSize: 14,
+        marginTop: -5,
+        marginBottom: 12,
+    },
+    verifyButton: {
+        minHeight: 54,
+        backgroundColor: colors.maroon,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 10,
+        marginTop: 2,
+    },
+    verifyButtonText: {
+        color: colors.white,
+        fontFamily: "Caveat",
+        fontSize: 27,
+        fontWeight: "700",
+    },
+    deleteSection: {
+        marginTop: 34,
+        marginBottom: 20,
+        padding: 18,
+        backgroundColor: colors.blush,
+    },
+    deleteTitle: {
+        color: colors.maroonDark,
+        fontFamily: "Outfit",
+        fontWeight: "800",
+        fontSize: 21,
+    },
+    deleteCopy: {
+        color: colors.muted,
+        fontFamily: "Outfit",
+        fontSize: 15,
+        lineHeight: 21,
+        marginTop: 6,
+        marginBottom: 16,
+    },
+    deleteButton: {
+        minHeight: 54,
+        backgroundColor: colors.maroonLight,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 10,
+    },
+    deleteMessage: {
+        color: colors.maroonDark,
+        fontFamily: "Outfit",
+        fontSize: 14,
+        lineHeight: 20,
+        marginTop: 12,
+        textAlign: "center",
+    },
     savedHeader: {
         marginTop: 58,
         alignSelf: "flex-start",
@@ -750,6 +1079,9 @@ const styles = StyleSheet.create({
         bottom: 1,
         height: 18,
         backgroundColor: colors.gold,
+    },
+    accountDetailsHighlighter: {
+        right: 0,
     },
     savedTitle: {
         color: colors.maroon,
