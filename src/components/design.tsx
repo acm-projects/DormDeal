@@ -120,7 +120,7 @@ export const styles = StyleSheet.create({
         fontSize: 19,
     },
     primary: {
-        minHeight: 52,
+        minHeight: 64,
         borderRadius: 6,
         backgroundColor: colors.maroon,
         alignItems: "center",
@@ -132,6 +132,9 @@ export const styles = StyleSheet.create({
         fontFamily: "Caveat",
         fontWeight: "700",
         fontSize: 27,
+        lineHeight: 42,
+        // Caveat's exclamation mark extends past its measured text width.
+        paddingRight: 8,
     },
     secondary: {
         minHeight: 52,

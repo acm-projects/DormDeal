@@ -4,7 +4,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     Pressable,
-    ScrollView,
     StyleSheet,
     Text,
     TextInput,
@@ -66,10 +65,7 @@ export default function Login() {
                 style={styles.flex}
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
             >
-                <ScrollView
-                    contentContainerStyle={styles.content}
-                    keyboardShouldPersistTaps="handled"
-                >
+                <View style={styles.content}>
                     <View style={styles.back}>
                         <BackButton
                             onPress={() => router.replace("/Landing")}
@@ -150,14 +146,20 @@ export default function Login() {
                             </Pressable>
                         </View>
                     </View>
-                    <View style={styles.footer}>
-                        <Text style={styles.footerText}>New to DormDeal? </Text>
-                        <Pressable onPress={() => router.push("/SignUp")}>
-                            <Text style={styles.link}>Sign up</Text>
-                        </Pressable>
-                    </View>
-                </ScrollView>
+                </View>
             </KeyboardAvoidingView>
+            <View style={styles.footer}>
+                <Text style={styles.footerText}>
+                    New to DormDeal?{" "}
+                    <Text
+                        accessibilityRole="link"
+                        onPress={() => router.push("/SignUp")}
+                        style={styles.link}
+                    >
+                        Sign up
+                    </Text>
+                </Text>
+            </View>
         </Base>
     );
 }
@@ -180,9 +182,8 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     content: {
-        flexGrow: 1,
+        flex: 1,
         paddingHorizontal: 14,
-        paddingBottom: 8,
     },
     back: {
         position: "absolute",
@@ -194,6 +195,7 @@ const styles = StyleSheet.create({
     center: {
         flex: 1,
         justifyContent: "center",
+        paddingTop: 48,
     },
     title: {
         textAlign: "center",
@@ -264,7 +266,7 @@ const styles = StyleSheet.create({
         fontWeight: "700",
     },
     primary: {
-        height: 52,
+        minHeight: 64,
         borderRadius: 6,
         backgroundColor: colors.maroon,
         alignItems: "center",
@@ -276,13 +278,14 @@ const styles = StyleSheet.create({
         fontFamily: "Caveat",
         fontWeight: "700",
         fontSize: 30,
+        lineHeight: 44,
+        // Caveat's exclamation mark extends past its measured text width.
+        paddingRight: 8,
     },
     microsoft: {
         height: 52,
         borderRadius: 6,
         backgroundColor: colors.white,
-        borderColor: "#E5DDDA",
-        borderWidth: 2,
         flexDirection: "row",
         justifyContent: "center",
         alignItems: "center",
@@ -300,14 +303,17 @@ const styles = StyleSheet.create({
         color: colors.ink,
     },
     footer: {
-        paddingBottom: 8,
-        flexDirection: "row",
+        position: "absolute",
+        right: 14,
+        bottom: 54,
+        left: 14,
         justifyContent: "center",
     },
     footerText: {
         fontFamily: "Outfit",
         fontSize: 16,
         color: colors.ink,
+        textAlign: "center",
     },
     link: {
         fontFamily: "Outfit",

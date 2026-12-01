@@ -259,15 +259,8 @@ function MeetupMap({
     ).current;
     return (
         <View style={styles.map}>
-            <Pressable
-                {...panResponder.panHandlers}
-                onPress={(event) =>
-                    customMode &&
-                    onCustomPin({
-                        x: event.nativeEvent.locationX - offsetRef.current.x,
-                        y: event.nativeEvent.locationY - offsetRef.current.y,
-                    })
-                }
+            <View
+                {...(!customMode ? panResponder.panHandlers : {})}
                 style={styles.mapCanvas}
             >
                 <View
@@ -297,7 +290,7 @@ function MeetupMap({
                             ]}
                         />
                     ))}
-                    <Text style={styles.mapLabel}>UT DALLAS</Text>
+                    <Text style={styles.mapLabel}>UT Dallas</Text>
                     {customMode && customPin && (
                         <View
                             style={[
@@ -339,11 +332,25 @@ function MeetupMap({
                         ))}
                     </View>
                 )}
-            </Pressable>
+                {customMode && (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Drop a custom meetup pin"
+                        accessibilityHint="Tap anywhere on the map to place your meetup pin"
+                        onPress={(event) =>
+                            onCustomPin({
+                                x: event.nativeEvent.locationX,
+                                y: event.nativeEvent.locationY,
+                            })
+                        }
+                        style={styles.customPinTarget}
+                    />
+                )}
+            </View>
             <Text style={styles.mapAttribution}>
                 © OpenStreetMap contributors ·{" "}
                 {customMode
-                    ? "Tap to drop your pin, or drag around UTD"
+                    ? "Tap anywhere on the map to place your pin"
                     : "Choose a campus pickup spot"}
             </Text>
         </View>
@@ -457,6 +464,10 @@ function Availability({
 export default function CreateListing() {
     const router = useRouter();
     const [step, setStep] = useState(0);
+    const [tearDirection, setTearDirection] = useState<"forward" | "back">(
+        "forward",
+    );
+    const [isTransitioning, setIsTransitioning] = useState(false);
     const [kind, setKind] = useState<ListingKind | null>(null);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
@@ -482,6 +493,7 @@ export default function CreateListing() {
         null,
     );
     const publishing = useRef(false);
+    const transitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const service = kind === "service";
     const meetupLabel = customMeetup ? customLocation.trim() : meetup;
     const choices = categories[kind ?? "item"];
@@ -523,6 +535,7 @@ export default function CreateListing() {
     }
 
     function next() {
+        if (isTransitioning) return;
         const errors: Record<string, string> = {};
         if (step === 0 && !kind) errors.kind = "Choose what you are posting.";
         if (step === 1) {
@@ -547,7 +560,15 @@ export default function CreateListing() {
         } else {
             setMessage("");
             setFieldErrors({});
+            setTearDirection("forward");
+            setIsTransitioning(true);
             setStep(step + 1);
+            if (transitionTimer.current !== null)
+                clearTimeout(transitionTimer.current);
+            transitionTimer.current = setTimeout(
+                () => setIsTransitioning(false),
+                390,
+            );
         }
     }
 
@@ -616,12 +637,21 @@ export default function CreateListing() {
     }
 
     function goBack() {
+        if (isTransitioning) return;
         if (step === 0) {
             if (router.canGoBack()) router.back();
             else router.replace("/Listings");
         } else {
             setMessage("");
+            setTearDirection("back");
+            setIsTransitioning(true);
             setStep(step - 1);
+            if (transitionTimer.current !== null)
+                clearTimeout(transitionTimer.current);
+            transitionTimer.current = setTimeout(
+                () => setIsTransitioning(false),
+                390,
+            );
         }
     }
 
@@ -637,10 +667,16 @@ export default function CreateListing() {
         <PaperForm
             pageKey={postedId ? "posted" : step}
             stageVariant="still"
+            tearPad={!postedId}
+            tearDirection={tearDirection}
+            pencil={!postedId}
             header={
                 !postedId && (
                     <View style={styles.top}>
-                        <FormBack onPress={goBack} disabled={busy} />
+                        <FormBack
+                            onPress={goBack}
+                            disabled={busy || isTransitioning}
+                        />
                         <ProgressBar step={step} />
                     </View>
                 )
@@ -658,7 +694,7 @@ export default function CreateListing() {
                         )}
                         <FormAction
                             onPress={step === 4 ? post : next}
-                            disabled={busy}
+                            disabled={busy || isTransitioning}
                         >
                             {busy
                                 ? "Posting…"
@@ -1596,8 +1632,10 @@ const styles = StyleSheet.create({
     map: {
         width: "100%",
         maxWidth: 480,
-        borderWidth: 3,
-        borderColor: colors.ink,
+        borderWidth: 1,
+        borderColor: "#CFC7BA",
+        borderRadius: 10,
+        overflow: "hidden",
         backgroundColor: "#E4EBD5",
     },
     mapCanvas: {
@@ -1610,14 +1648,17 @@ const styles = StyleSheet.create({
     mapTile: { position: "absolute", width: "33.34%", height: "33.34%" },
     mapLabel: {
         position: "absolute",
-        top: 7,
-        left: 7,
-        backgroundColor: colors.goldLight,
-        padding: 5,
+        top: 9,
+        left: 9,
+        backgroundColor: "rgba(255, 248, 218, 0.94)",
+        borderRadius: 999,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
         fontFamily: "Outfit",
         fontWeight: "800",
-        fontSize: 11,
-        color: colors.ink,
+        fontSize: 10,
+        letterSpacing: 0.4,
+        color: colors.maroon,
     },
     mapAttribution: {
         fontFamily: "Outfit",
@@ -1633,6 +1674,9 @@ const styles = StyleSheet.create({
         marginTop: -36,
         alignItems: "center",
         justifyContent: "center",
+    },
+    customPinTarget: {
+        ...StyleSheet.absoluteFill,
     },
     customOption: {
         minHeight: 51,
