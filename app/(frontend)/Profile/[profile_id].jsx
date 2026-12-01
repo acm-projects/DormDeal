@@ -18,6 +18,7 @@ import Text from "../../../src/components/text_styles";
 import Base from "../../../src/components/base";
 import TabBar from "../../../src/components/tab_bar";
 import ProfileOptions from "../../../src/components/profile-options";
+import { supabase } from "../../../lib/supabase";
 
 const colors = {
     maroon: "#8F0000",
@@ -32,7 +33,6 @@ const colors = {
 };
 
 const profile = {
-    initials: "AR",
     name: "Alex R.",
     yearAndMajor: "Junior · Biology",
     rating: "4.8",
@@ -152,9 +152,46 @@ const Profile = () => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [anchorTop, setAnchorTop] = useState(null);
     const [menuNotice, setMenuNotice] = useState("");
+    const [userName, setUserName] = useState("Student");
     const moreButton = useRef(null);
     const closeMenu = useCallback(() => setMenuOpen(false), []);
     const isOwnProfile = profileId === "1" || profileId === "me";
+    const profileName = isOwnProfile ? userName : profile.name;
+    const profileInitials =
+        profileName
+            .split(/[\s._-]+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0].toUpperCase())
+            .join("") || "?";
+
+    useEffect(() => {
+        if (!isOwnProfile) return;
+        let active = true;
+
+        async function loadUserName() {
+            const { data } = await supabase.auth.getUser();
+            if (!data.user) return;
+
+            const { data: userProfile } = await supabase
+                .from("app-users")
+                .select("name")
+                .eq("user_id", data.user.id)
+                .maybeSingle();
+
+            const name =
+                userProfile?.name?.trim() ||
+                String(data.user.user_metadata?.name ?? "").trim() ||
+                data.user.email?.split("@")[0] ||
+                "Student";
+            if (active) setUserName(name);
+        }
+
+        void loadUserName();
+        return () => {
+            active = false;
+        };
+    }, [isOwnProfile]);
 
     async function selectOption(id) {
         setMenuNotice("");
@@ -276,13 +313,13 @@ const Profile = () => {
 
             <View
                 style={styles.avatar}
-                accessibilityLabel={`${profile.name} profile photo`}
+                accessibilityLabel={`${profileName} profile photo`}
             >
-                <Text style={styles.avatarText}>{profile.initials}</Text>
+                <Text style={styles.avatarText}>{profileInitials}</Text>
             </View>
 
             <View style={styles.nameHighlight}>
-                <Text style={styles.profileName}>{profile.name}</Text>
+                <Text style={styles.profileName}>{profileName}</Text>
             </View>
             <Text style={styles.profileSubtitle}>{profile.yearAndMajor}</Text>
 
@@ -292,7 +329,7 @@ const Profile = () => {
                     style={styles.messageButton}
                     onPress={() => router.push("/Contacts")}
                     accessibilityRole="button"
-                    accessibilityLabel={`Message ${profile.name}`}
+                    accessibilityLabel={`Message ${profileName}`}
                 >
                     <Ionicons
                         name="mail-outline"
@@ -358,7 +395,7 @@ const Profile = () => {
             </Animated.View>
             {menuOpen && (
                 <ProfileOptions
-                    name={profile.name}
+                    name={profileName}
                     options={isOwnProfile ? ownOptions : otherOptions}
                     onSelect={selectOption}
                     onClose={closeMenu}
