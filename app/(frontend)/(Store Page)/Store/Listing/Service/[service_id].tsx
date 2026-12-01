@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../../../../root_styles";
@@ -27,15 +27,9 @@ const Service_Listing = () => {
     return (
         <View style={page.screen}>
             <ScrollView contentContainerStyle={page.content}>
-                {/* header area: the service's icon on yellow, where a listing would show its photo */}
+                {/* service photo */}
                 <View style={page.photo}>
-                    <View style={page.heroIcon}>
-                        <Ionicons
-                            name={service.icon as React.ComponentProps<typeof Ionicons>["name"]}
-                            size={64}
-                            color={colors.maroon}
-                        />
-                    </View>
+                    <Image source={service.image} style={page.photoImage} resizeMode="cover" />
                     <Pressable
                         style={page.backButton}
                         onPress={() => router.back()}
@@ -139,16 +133,11 @@ const page = StyleSheet.create({
     photo: {
         height: 300,
         backgroundColor: colors.goldLight,
-        alignItems: "center",
-        justifyContent: "center",
+        overflow: "hidden",
     },
-    heroIcon: {
-        width: 128,
-        height: 128,
-        borderRadius: 64,
-        backgroundColor: colors.white,
-        alignItems: "center",
-        justifyContent: "center",
+    photoImage: {
+        width: "100%",
+        height: "100%",
     },
     backButton: {
         position: "absolute",
