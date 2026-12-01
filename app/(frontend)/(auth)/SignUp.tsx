@@ -1,14 +1,15 @@
 import { useState } from "react";
 import {
     Image,
+    Keyboard,
     KeyboardAvoidingView,
     Platform,
     Pressable,
-    ScrollView,
     StyleSheet,
     Text,
     TextInput,
     View,
+    type GestureResponderEvent,
 } from "react-native";
 import { useRouter } from "expo-router";
 import Base from "../../../src/components/base";
@@ -16,6 +17,10 @@ import { BackButton, PrimaryButton } from "../../../src/components/design";
 import { colors } from "../../root_styles";
 import { signInWithMicrosoft, signUpWithPassword } from "../../../lib/auth";
 import MicrosoftLogo from "../../../assets/images/microsoft.png";
+
+const isBackgroundTouch = (event: GestureResponderEvent) =>
+    event.target === event.currentTarget;
+
 const SignUp = () => {
     const router = useRouter();
     const [name, setName] = useState("");
@@ -67,13 +72,28 @@ const SignUp = () => {
                 style={styles.flex}
                 behavior={Platform.OS === "ios" ? "padding" : undefined}
             >
-                <ScrollView
-                    contentContainerStyle={styles.content}
-                    keyboardShouldPersistTaps="handled"
+                <View
+                    style={styles.content}
+                    onStartShouldSetResponder={isBackgroundTouch}
+                    onResponderRelease={Keyboard.dismiss}
                 >
-                    <BackButton onPress={() => router.replace("/Landing")} />
-                    <Text style={styles.title}>sign up</Text>
-                    <View style={styles.form}>
+                    <BackButton
+                        onPress={() => {
+                            Keyboard.dismiss();
+                            router.replace("/Landing");
+                        }}
+                    />
+                    <View
+                        style={styles.main}
+                        onStartShouldSetResponder={isBackgroundTouch}
+                        onResponderRelease={Keyboard.dismiss}
+                    >
+                        <Text style={styles.title}>sign up</Text>
+                        <View
+                            style={styles.form}
+                            onStartShouldSetResponder={isBackgroundTouch}
+                            onResponderRelease={Keyboard.dismiss}
+                        >
                         <Field
                             value={name}
                             onChangeText={setName}
@@ -132,17 +152,22 @@ const SignUp = () => {
                                 Sign up with Microsoft
                             </Text>
                         </Pressable>
+                        </View>
                     </View>
-                    <View style={styles.footer}>
-                        <Text style={styles.footerText}>
-                            Already have an account?{" "}
-                        </Text>
-                        <Pressable onPress={() => router.push("/Login")}>
-                            <Text style={styles.link}>Log in</Text>
-                        </Pressable>
-                    </View>
-                </ScrollView>
+                </View>
             </KeyboardAvoidingView>
+            <View style={styles.footer}>
+                <Text style={styles.footerText}>
+                    Already have an account?{" "}
+                    <Text
+                        accessibilityRole="link"
+                        onPress={() => router.push("/Login")}
+                        style={styles.link}
+                    >
+                        Log in
+                    </Text>
+                </Text>
+            </View>
         </Base>
     );
 };
@@ -180,11 +205,9 @@ const Field = ({
 );
 const microsoftStyle = StyleSheet.create({
     button: {
-        height: 52,
+        minHeight: 56,
         borderRadius: 4,
         backgroundColor: colors.white,
-        borderColor: "#E5DDDA",
-        borderWidth: 2,
         flexDirection: "row",
         justifyContent: "center",
         alignItems: "center",
@@ -199,6 +222,8 @@ const microsoftStyle = StyleSheet.create({
         fontFamily: "Caveat",
         fontWeight: "700",
         fontSize: 26,
+        lineHeight: 32,
+        paddingVertical: 2,
         color: colors.ink,
     },
 });
@@ -207,26 +232,29 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     content: {
-        flexGrow: 1,
-        paddingTop: 8,
+        flex: 1,
         paddingHorizontal: 14,
-        paddingBottom: 18,
+    },
+    main: {
+        flex: 1,
+        justifyContent: "center",
+        paddingTop: 52,
+        transform: [{ translateY: -24 }],
     },
     title: {
         textAlign: "center",
         color: colors.maroon,
         fontFamily: "Outfit",
-        fontSize: 64,
+        fontSize: 56,
         fontWeight: "700",
-        marginTop: 80,
-        marginBottom: 60,
+        marginBottom: 36,
     },
     form: {
         paddingHorizontal: 20,
         gap: 12,
     },
     input: {
-        height: 42,
+        height: 40,
         fontFamily: "Outfit",
         fontSize: 20,
         color: colors.ink,
@@ -241,7 +269,7 @@ const styles = StyleSheet.create({
         backgroundColor: colors.ink,
     },
     passwordRow: {
-        height: 56,
+        height: 52,
         width: "100%",
         position: "relative",
         justifyContent: "center",
@@ -281,14 +309,16 @@ const styles = StyleSheet.create({
         ],
     },
     footer: {
-        flexDirection: "row",
+        position: "absolute",
+        right: 14,
+        bottom: 54,
+        left: 14,
         justifyContent: "center",
-        marginTop: "auto",
-        paddingTop: 24,
     },
     footerText: {
         fontFamily: "Outfit",
         fontSize: 15,
+        textAlign: "center",
     },
     link: {
         color: colors.maroon,

@@ -1,5 +1,7 @@
-import { useRef, useState, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import {
+    Animated,
+    Easing,
     Image,
     PanResponder,
     Pressable,
@@ -7,6 +9,7 @@ import {
     Text,
     TextInput,
     View,
+    type LayoutChangeEvent,
     type StyleProp,
     type ViewStyle,
 } from "react-native";
@@ -20,6 +23,7 @@ import {
     FormStamp,
     PaperForm,
     paperFormStyles,
+    useTearPadOutgoingSheet,
 } from "../../../src/components/paper-form";
 import {
     createListing,
@@ -106,12 +110,23 @@ function Chip({
 }
 
 function StepSequence({ children }: { children: ReactNode }) {
-    return <>{children}</>;
+    return (
+        <>
+            {Children.toArray(children).map((child, index) => (
+                <FormMotion key={index} delay={index * 70}>
+                    {child}
+                </FormMotion>
+            ))}
+        </>
+    );
 }
 
 function FormMotion({
     children,
     style,
+    delay,
+    variant,
+    trigger,
 }: {
     children?: ReactNode;
     style?: StyleProp<ViewStyle>;
@@ -119,7 +134,347 @@ function FormMotion({
     variant?: string;
     trigger?: number;
 }) {
-    return style ? <View style={style}>{children}</View> : <>{children}</>;
+    const isOutgoingSheet = useTearPadOutgoingSheet();
+    const [reveal] = useState(
+        () => new Animated.Value(isOutgoingSheet ? 1 : 0),
+    );
+    useEffect(() => {
+        if (isOutgoingSheet) {
+            reveal.setValue(1);
+            return;
+        }
+        reveal.setValue(0);
+        const animation = Animated.timing(reveal, {
+            toValue: 1,
+            duration: variant === "pop" || variant === "badge" ? 220 : 260,
+            delay: delay ?? 0,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+        });
+        animation.start();
+        return () => animation.stop();
+    }, [delay, isOutgoingSheet, reveal, trigger, variant]);
+    return (
+        <Animated.View
+            style={[
+                style,
+                {
+                    opacity: reveal,
+                    transform: [
+                        {
+                            translateY: reveal.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [variant === "badge" ? 3 : 18, 0],
+                            }),
+                        },
+                        {
+                            scale: reveal.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [
+                                    variant === "pop" || variant === "badge"
+                                        ? 0.96
+                                        : 1,
+                                    1,
+                                ],
+                            }),
+                        },
+                    ],
+                },
+            ]}
+        >
+            {children}
+        </Animated.View>
+    );
+}
+
+function ListingTypeCard({
+    selected,
+    onPress,
+    children,
+}: {
+    selected: boolean;
+    onPress: () => void;
+    children: ReactNode;
+}) {
+    const isOutgoingSheet = useTearPadOutgoingSheet();
+    const [fill] = useState(() => new Animated.Value(selected ? 1 : 0));
+    const [pop] = useState(() => new Animated.Value(1));
+    useEffect(() => {
+        if (isOutgoingSheet) {
+            fill.setValue(selected ? 1 : 0);
+            pop.setValue(1);
+            return;
+        }
+        Animated.timing(fill, {
+            toValue: selected ? 1 : 0,
+            duration: 190,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: false,
+        }).start();
+        if (!selected) {
+            pop.setValue(1);
+            return;
+        }
+        pop.setValue(0.98);
+        const animation = Animated.sequence([
+            Animated.timing(pop, {
+                toValue: 1.018,
+                duration: 120,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: false,
+            }),
+            Animated.timing(pop, {
+                toValue: 1,
+                duration: 150,
+                easing: Easing.out(Easing.cubic),
+                useNativeDriver: false,
+            }),
+        ]);
+        animation.start();
+        return () => animation.stop();
+    }, [fill, isOutgoingSheet, pop, selected]);
+    return (
+        <Animated.View
+            style={[
+                paperFormStyles.card,
+                styles.typeCard,
+                selected && styles.typeCardSelected,
+                {
+                    backgroundColor: fill.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ["#FFFDF8", "#FFF7DD"],
+                    }),
+                },
+                { transform: [{ scale: pop }] },
+            ]}
+        >
+            <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                onPress={onPress}
+                style={styles.typeCardButton}
+            >
+                {children}
+            </Pressable>
+        </Animated.View>
+    );
+}
+
+function PostFinale({
+    phase,
+    children,
+    actions,
+}: {
+    phase: null | "crumple" | "fly" | "done";
+    children: ReactNode;
+    actions?: ReactNode;
+}) {
+    const [motion] = useState(() => new Animated.Value(0));
+    const [flight] = useState(() => new Animated.Value(0));
+    const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+    useEffect(() => {
+        if (phase !== "crumple") return;
+        const animation = Animated.timing(motion, {
+            toValue: 1,
+            duration: 600,
+            easing: Easing.bezier(0.6, 0, 0.4, 1),
+            useNativeDriver: true,
+        });
+        animation.start();
+        return () => animation.stop();
+    }, [motion, phase]);
+    useEffect(() => {
+        if (phase !== "fly") return;
+        flight.setValue(0);
+        const animation = Animated.timing(flight, {
+            toValue: 1,
+            duration: 900,
+            easing: Easing.bezier(0.4, 0, 0.7, 1),
+            useNativeDriver: true,
+        });
+        animation.start();
+        return () => animation.stop();
+    }, [flight, phase]);
+    if (phase === null) return <>{children}</>;
+    const crumple = {
+        opacity: motion.interpolate({
+            inputRange: [0, 0.5, 0.72, 1],
+            outputRange: [1, 1, 0, 0],
+        }),
+        transform: [
+            { scale: motion.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0.5, 0.27] }) },
+            { rotate: motion.interpolate({ inputRange: [0, 0.3, 1], outputRange: ["0deg", "-3deg", "25deg"] }) },
+            { translateY: motion.interpolate({ inputRange: [0, 1], outputRange: [0, 70] }) },
+        ],
+    };
+    return (
+        <View
+            style={styles.finale}
+            onLayout={(event: LayoutChangeEvent) => {
+                const { width, height } = event.nativeEvent.layout;
+                setStageSize({ width, height });
+            }}
+        >
+            <View style={styles.endSheet} accessibilityLiveRegion="polite">
+                <View style={styles.finalKicker}>
+                    <Text style={styles.finalKickerText}>✓ LIVE ON DORMDEAL</Text>
+                </View>
+                <Text style={styles.finalHeading}>posted!</Text>
+                <Text style={styles.finalSubtitle}>now available on the board!</Text>
+                <Text style={styles.finalCopy}>
+                    Replies will land in your messages. Students on campus can now find it on the board.
+                </Text>
+                {phase === "done" && actions}
+            </View>
+            {phase === "crumple" && (
+                <>
+                    <Animated.View pointerEvents="none" style={[styles.crumplingSheet, crumple]}>
+                        {children}
+                    </Animated.View>
+                    <Animated.View
+                        pointerEvents="none"
+                        style={[
+                            styles.crumpleBall,
+                            {
+                                opacity: motion.interpolate({
+                                    inputRange: [0, 0.45, 1],
+                                    outputRange: [0, 0, 1],
+                                }),
+                                transform: [
+                                    {
+                                        scale: motion.interpolate({
+                                            inputRange: [0, 0.45, 1],
+                                            outputRange: [0.1, 0.1, 1],
+                                        }),
+                                    },
+                                    { rotate: "25deg" },
+                                ],
+                            },
+                        ]}
+                    >
+                        <View style={styles.ballCreaseOne} />
+                        <View style={styles.ballCreaseTwo} />
+                    </Animated.View>
+                </>
+            )}
+            {phase === "fly" && (
+                <>
+                    {stageSize.width > 0 && stageSize.height > 0 && (
+                        <>
+                            <Animated.View
+                                pointerEvents="none"
+                                style={[
+                                    styles.trail,
+                                    {
+                                        opacity: flight.interpolate({
+                                            inputRange: [0, 0.7, 1],
+                                            outputRange: [1, 1, 0],
+                                        }),
+                                    },
+                                ]}
+                            >
+                                <Svg
+                                    width={stageSize.width}
+                                    height={stageSize.height}
+                                >
+                                    <Path
+                                        d={planeTrailPath(stageSize.width, stageSize.height)}
+                                        fill="none"
+                                        stroke={colors.maroon}
+                                        strokeWidth={2.2}
+                                        strokeDasharray="6 8"
+                                        strokeLinecap="round"
+                                        opacity={0.55}
+                                    />
+                                </Svg>
+                            </Animated.View>
+                            <PaperPlane
+                                width={stageSize.width}
+                                height={stageSize.height}
+                                flight={flight}
+                            />
+                        </>
+                    )}
+                </>
+            )}
+        </View>
+    );
+}
+
+type FlightPoint = { x: number; y: number };
+
+function flightCurve(width: number, height: number) {
+    const start = { x: width * 0.42 + 42, y: height * 0.5 + 28 };
+    const controlOne = { x: start.x + width * 0.03, y: start.y + height * 0.16 };
+    const controlTwo = { x: start.x + width * 0.42, y: start.y - height * 0.18 };
+    // Finish beyond two edges, regardless of the phone or tablet dimensions.
+    const end = { x: width + 120, y: -120 };
+    const pointAt = (t: number): FlightPoint => {
+        const inverse = 1 - t;
+        return {
+            x:
+                inverse ** 3 * start.x +
+                3 * inverse ** 2 * t * controlOne.x +
+                3 * inverse * t ** 2 * controlTwo.x +
+                t ** 3 * end.x,
+            y:
+                inverse ** 3 * start.y +
+                3 * inverse ** 2 * t * controlOne.y +
+                3 * inverse * t ** 2 * controlTwo.y +
+                t ** 3 * end.y,
+        };
+    };
+    return {
+        start,
+        controlOne,
+        controlTwo,
+        end,
+        points: Array.from({ length: 9 }, (_, index) => pointAt(index / 8)),
+    };
+}
+
+function planeTrailPath(width: number, height: number) {
+    const { start, controlOne, controlTwo, end } = flightCurve(width, height);
+    return `M ${start.x} ${start.y} C ${controlOne.x} ${controlOne.y} ${controlTwo.x} ${controlTwo.y} ${end.x} ${end.y}`;
+}
+
+function PaperPlane({
+    width,
+    height,
+    flight,
+}: {
+    width: number;
+    height: number;
+    flight: Animated.Value;
+}) {
+    const points = flightCurve(width, height).points;
+    const inputRange = points.map((_, index) => index / (points.length - 1));
+    return (
+        <Animated.View
+            pointerEvents="none"
+            style={[
+                styles.plane,
+                {
+                    opacity: flight.interpolate({
+                        inputRange: [0, 0.7, 1],
+                        outputRange: [1, 1, 0],
+                    }),
+                    transform: [
+                        { translateX: flight.interpolate({ inputRange, outputRange: points.map((point) => point.x - 42) }) },
+                        { translateY: flight.interpolate({ inputRange, outputRange: points.map((point) => point.y - 28) }) },
+                        { rotate: flight.interpolate({ inputRange, outputRange: ["8deg", "18deg", "4deg", "-22deg", "-37deg", "-46deg", "-52deg", "-56deg", "-60deg"] }) },
+                        { scale: flight.interpolate({ inputRange: [0, 1], outputRange: [1, 0.45] }) },
+                    ],
+                },
+            ]}
+        >
+            <Svg width={84} height={56} viewBox="0 0 84 56">
+                <Polygon points="2,22 82,4 44,34" fill="#fffdf8" stroke={colors.maroon} strokeWidth={1.6} />
+                <Polygon points="44,34 82,4 56,52" fill="#e9e4d8" stroke={colors.maroon} strokeWidth={1.6} />
+                <Polygon points="44,34 56,52 50,38" fill="#cfc8b8" stroke={colors.maroon} strokeWidth={1.6} />
+            </Svg>
+        </Animated.View>
+    );
 }
 
 function ProgressBar({ step }: { step: number }) {
@@ -259,15 +614,8 @@ function MeetupMap({
     ).current;
     return (
         <View style={styles.map}>
-            <Pressable
-                {...panResponder.panHandlers}
-                onPress={(event) =>
-                    customMode &&
-                    onCustomPin({
-                        x: event.nativeEvent.locationX - offsetRef.current.x,
-                        y: event.nativeEvent.locationY - offsetRef.current.y,
-                    })
-                }
+            <View
+                {...(!customMode ? panResponder.panHandlers : {})}
                 style={styles.mapCanvas}
             >
                 <View
@@ -297,7 +645,7 @@ function MeetupMap({
                             ]}
                         />
                     ))}
-                    <Text style={styles.mapLabel}>UT DALLAS</Text>
+                    <Text style={styles.mapLabel}>UT Dallas</Text>
                     {customMode && customPin && (
                         <View
                             style={[
@@ -339,11 +687,25 @@ function MeetupMap({
                         ))}
                     </View>
                 )}
-            </Pressable>
+                {customMode && (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Drop a custom meetup pin"
+                        accessibilityHint="Tap anywhere on the map to place your meetup pin"
+                        onPress={(event) =>
+                            onCustomPin({
+                                x: event.nativeEvent.locationX,
+                                y: event.nativeEvent.locationY,
+                            })
+                        }
+                        style={styles.customPinTarget}
+                    />
+                )}
+            </View>
             <Text style={styles.mapAttribution}>
                 © OpenStreetMap contributors ·{" "}
                 {customMode
-                    ? "Tap to drop your pin, or drag around UTD"
+                    ? "Tap anywhere on the map to place your pin"
                     : "Choose a campus pickup spot"}
             </Text>
         </View>
@@ -457,6 +819,10 @@ function Availability({
 export default function CreateListing() {
     const router = useRouter();
     const [step, setStep] = useState(0);
+    const [tearDirection, setTearDirection] = useState<"forward" | "back">(
+        "forward",
+    );
+    const [isTransitioning, setIsTransitioning] = useState(false);
     const [kind, setKind] = useState<ListingKind | null>(null);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
@@ -475,6 +841,12 @@ export default function CreateListing() {
         null,
     );
     const [postedId, setPostedId] = useState<number | null>(null);
+    const [completedListingId, setCompletedListingId] = useState<number | null>(
+        null,
+    );
+    const [postPhase, setPostPhase] = useState<
+        null | "crumple" | "fly" | "done"
+    >(null);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -482,6 +854,8 @@ export default function CreateListing() {
         null,
     );
     const publishing = useRef(false);
+    const transitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const postTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const service = kind === "service";
     const meetupLabel = customMeetup ? customLocation.trim() : meetup;
     const choices = categories[kind ?? "item"];
@@ -523,6 +897,7 @@ export default function CreateListing() {
     }
 
     function next() {
+        if (isTransitioning) return;
         const errors: Record<string, string> = {};
         if (step === 0 && !kind) errors.kind = "Choose what you are posting.";
         if (step === 1) {
@@ -547,7 +922,15 @@ export default function CreateListing() {
         } else {
             setMessage("");
             setFieldErrors({});
+            setTearDirection("forward");
+            setIsTransitioning(true);
             setStep(step + 1);
+            if (transitionTimer.current !== null)
+                clearTimeout(transitionTimer.current);
+            transitionTimer.current = setTimeout(
+                () => setIsTransitioning(false),
+                390,
+            );
         }
     }
 
@@ -555,6 +938,7 @@ export default function CreateListing() {
         if (publishing.current || !kind || !categoryValue) return;
         publishing.current = true;
         setBusy(true);
+        setPostPhase("crumple");
         setMessage("");
         setFieldErrors({});
         try {
@@ -571,17 +955,29 @@ export default function CreateListing() {
                     try {
                         await deleteListing(listing.listing_id);
                     } catch {
-                        setPostedId(listing.listing_id);
+                        setCompletedListingId(listing.listing_id);
                         setMessage(
                             "Your listing was posted, but the photo could not be attached.",
                         );
+                        postTimer.current = setTimeout(() => {
+                            setPostPhase("fly");
+                            postTimer.current = setTimeout(
+                                () => setPostPhase("done"),
+                                1250,
+                            );
+                        }, 600);
                         return;
                     }
                     throw error;
                 }
             }
-            setPostedId(listing.listing_id);
+            setCompletedListingId(listing.listing_id);
+            postTimer.current = setTimeout(() => {
+                setPostPhase("fly");
+                postTimer.current = setTimeout(() => setPostPhase("done"), 1250);
+            }, 600);
         } catch (error) {
+            setPostPhase(null);
             setMessage(
                 error instanceof Error
                     ? error.message
@@ -613,15 +1009,64 @@ export default function CreateListing() {
         setMessage("");
         setFieldErrors({});
         setPostedId(null);
+        setCompletedListingId(null);
+        setPostPhase(null);
     }
 
+    const completionActions = (
+        <View style={styles.completionActions}>
+            <Pressable
+                accessibilityRole="button"
+                accessibilityHint={
+                    completedListingId === null
+                        ? "A listing is created only when you post the completed form."
+                        : "Open your new listing on the board."
+                }
+                disabled={completedListingId === null}
+                style={[
+                    styles.completionPrimary,
+                    completedListingId === null && styles.completionPrimaryDisabled,
+                ]}
+                onPress={() => {
+                    if (completedListingId !== null) {
+                        router.replace(
+                            `/Store/Listing/Marketplace/live-${completedListingId}`,
+                        );
+                    }
+                }}
+            >
+                <Text style={styles.completionPrimaryText}>View listing</Text>
+            </Pressable>
+            <View style={styles.completionRow}>
+                <Pressable
+                    style={styles.completionSecondary}
+                    onPress={() => router.replace("/home")}
+                >
+                    <Text style={styles.completionSecondaryText}>Go home</Text>
+                </Pressable>
+                <Pressable style={styles.completionSecondary} onPress={reset}>
+                    <Text style={styles.completionSecondaryText}>Post another</Text>
+                </Pressable>
+            </View>
+        </View>
+    );
+
     function goBack() {
+        if (isTransitioning) return;
         if (step === 0) {
             if (router.canGoBack()) router.back();
             else router.replace("/Listings");
         } else {
             setMessage("");
+            setTearDirection("back");
+            setIsTransitioning(true);
             setStep(step - 1);
+            if (transitionTimer.current !== null)
+                clearTimeout(transitionTimer.current);
+            transitionTimer.current = setTimeout(
+                () => setIsTransitioning(false),
+                390,
+            );
         }
     }
 
@@ -635,18 +1080,24 @@ export default function CreateListing() {
 
     return (
         <PaperForm
-            pageKey={postedId ? "posted" : step}
+            pageKey={postPhase ? `post-${postPhase}` : postedId ? "posted" : step}
             stageVariant="still"
+            tearPad={!postedId && postPhase === null}
+            tearDirection={tearDirection}
+            pencil={!postedId && postPhase === null}
             header={
-                !postedId && (
+                !postedId && postPhase === null && (
                     <View style={styles.top}>
-                        <FormBack onPress={goBack} disabled={busy} />
+                        <FormBack
+                            onPress={goBack}
+                            disabled={busy || isTransitioning}
+                        />
                         <ProgressBar step={step} />
                     </View>
                 )
             }
             footer={
-                !postedId && (
+                !postedId && postPhase === null && (
                     <>
                         {!!message && (
                             <Text
@@ -658,7 +1109,7 @@ export default function CreateListing() {
                         )}
                         <FormAction
                             onPress={step === 4 ? post : next}
-                            disabled={busy}
+                            disabled={busy || isTransitioning}
                         >
                             {busy
                                 ? "Posting…"
@@ -672,7 +1123,18 @@ export default function CreateListing() {
                 )
             }
         >
-            {postedId ? (
+            {postPhase !== null ? (
+                <PostFinale phase={postPhase} actions={completionActions}>
+                    <View style={styles.form}>
+                        <Text style={[paperFormStyles.heading, styles.heading]}>
+                            new post
+                        </Text>
+                        <Text style={styles.section}>looks good?</Text>
+                        <Text style={styles.optionTitle}>{title.trim()}</Text>
+                        <Text style={styles.reviewPrice}>{priceText}</Text>
+                    </View>
+                </PostFinale>
+            ) : postedId ? (
                 <View style={styles.done}>
                     <FormStamp title="POSTED!" caption="DORMDEAL BOARD" />
                     <FormMotion delay={350}>
@@ -731,14 +1193,16 @@ export default function CreateListing() {
                 </View>
             ) : (
                 <View style={styles.form}>
-                    <Text
-                        accessibilityRole="header"
-                        style={[paperFormStyles.heading, styles.heading]}
-                    >
-                        {step === 0 ? "new listing" : "new post"}
-                    </Text>
+                    <FormMotion key={`heading-${step}`}>
+                        <Text
+                            accessibilityRole="header"
+                            style={[paperFormStyles.heading, styles.heading]}
+                        >
+                            {step === 0 ? "new listing" : "new post"}
+                        </Text>
+                    </FormMotion>
                     {step === 0 && (
-                        <>
+                        <StepSequence>
                             <Text style={styles.section}>
                                 where are you selling?
                             </Text>
@@ -748,25 +1212,10 @@ export default function CreateListing() {
                                         key={value}
                                         delay={120 + index * 100}
                                     >
-                                        <FormMotion
-                                            variant="pop"
-                                            trigger={Number(kind === value)}
+                                        <ListingTypeCard
+                                            selected={kind === value}
+                                            onPress={() => chooseType(value)}
                                         >
-                                            <Pressable
-                                                accessibilityRole="radio"
-                                                accessibilityState={{
-                                                    checked: kind === value,
-                                                }}
-                                                onPress={() =>
-                                                    chooseType(value)
-                                                }
-                                                style={[
-                                                    paperFormStyles.card,
-                                                    styles.typeCard,
-                                                    kind === value &&
-                                                        styles.typeSelected,
-                                                ]}
-                                            >
                                                 <View style={styles.tape} />
                                                 <View
                                                     style={styles.illustration}
@@ -832,8 +1281,7 @@ export default function CreateListing() {
                                                         </FormMotion>
                                                     )}
                                                 </View>
-                                            </Pressable>
-                                        </FormMotion>
+                                        </ListingTypeCard>
                                     </FormMotion>
                                 ),
                             )}
@@ -842,7 +1290,7 @@ export default function CreateListing() {
                                     {fieldErrors.kind}
                                 </Text>
                             )}
-                        </>
+                        </StepSequence>
                     )}
                     {step === 1 && (
                         <StepSequence>
@@ -859,6 +1307,7 @@ export default function CreateListing() {
                                     >
                                         <Image
                                             source={{ uri: image.uri }}
+                                            fadeDuration={0}
                                             style={styles.image}
                                             accessibilityLabel="Selected listing photo"
                                         />
@@ -1366,6 +1815,143 @@ export default function CreateListing() {
 }
 
 const styles = StyleSheet.create({
+    finale: {
+        flexGrow: 1,
+        position: "relative",
+        overflow: "hidden",
+    },
+    endSheet: {
+        flexGrow: 1,
+        justifyContent: "center",
+        paddingHorizontal: 8,
+        paddingVertical: 12,
+        gap: 9,
+    },
+    finalKicker: {
+        alignSelf: "flex-start",
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        backgroundColor: colors.gold,
+        borderRadius: 2,
+        transform: [{ rotate: "-1deg" }],
+    },
+    finalKickerText: {
+        color: colors.maroon,
+        fontFamily: "Outfit",
+        fontSize: 11,
+        fontWeight: "800",
+        letterSpacing: 0.5,
+    },
+    crumplingSheet: {
+        position: "absolute",
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        backgroundColor: "#F6F4EF",
+        borderWidth: 1,
+        borderColor: "rgba(122, 0, 0, 0.12)",
+        borderRadius: 180,
+        padding: 16,
+        overflow: "hidden",
+        zIndex: 3,
+    },
+    crumpleBall: {
+        position: "absolute",
+        left: "50%",
+        top: "50%",
+        width: 104,
+        height: 104,
+        marginLeft: -52,
+        marginTop: -52,
+        borderRadius: 52,
+        backgroundColor: "#E9E4D8",
+        borderWidth: 2,
+        borderColor: colors.maroon,
+        overflow: "hidden",
+        zIndex: 4,
+        boxShadow: "0px 5px 8px rgba(48, 31, 20, 0.26)",
+    },
+    ballCreaseOne: {
+        position: "absolute",
+        width: 90,
+        height: 2,
+        top: 44,
+        left: 8,
+        backgroundColor: "rgba(90, 70, 60, 0.45)",
+        transform: [{ rotate: "26deg" }],
+    },
+    ballCreaseTwo: {
+        position: "absolute",
+        width: 76,
+        height: 2,
+        top: 58,
+        left: 13,
+        backgroundColor: "rgba(90, 70, 60, 0.45)",
+        transform: [{ rotate: "-31deg" }],
+    },
+    plane: {
+        position: "absolute",
+        zIndex: 7,
+    },
+    trail: {
+        position: "absolute",
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        zIndex: 6,
+    },
+    finalHeading: {
+        color: colors.maroon,
+        fontFamily: "Outfit",
+        fontSize: 46,
+        fontWeight: "800",
+        letterSpacing: -2,
+    },
+    finalSubtitle: {
+        color: colors.maroon,
+        fontFamily: "Caveat",
+        fontSize: 30,
+        fontWeight: "700",
+    },
+    finalCopy: {
+        color: colors.ink,
+        fontFamily: "Outfit",
+        fontSize: 16,
+        lineHeight: 23,
+        maxWidth: 270,
+    },
+    completionActions: { gap: 8, marginTop: 10 },
+    completionRow: { flexDirection: "row", gap: 8 },
+    completionPrimary: {
+        minHeight: 46,
+        borderRadius: 4,
+        backgroundColor: colors.maroon,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    completionPrimaryText: {
+        color: colors.white,
+        fontFamily: "Outfit",
+        fontWeight: "700",
+    },
+    completionPrimaryDisabled: { opacity: 0.45 },
+    completionSecondary: {
+        flex: 1,
+        minHeight: 38,
+        borderWidth: 1,
+        borderColor: colors.maroon,
+        borderRadius: 4,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    completionSecondaryText: {
+        color: colors.maroon,
+        fontFamily: "Outfit",
+        fontSize: 13,
+        fontWeight: "700",
+    },
     top: { flexDirection: "row", alignItems: "center", gap: 16 },
     progress: {
         flex: 1,
@@ -1395,16 +1981,17 @@ const styles = StyleSheet.create({
     typeCard: {
         borderWidth: 2,
         borderColor: colors.ink,
-        backgroundColor: "#FFFDF8",
         padding: 14,
         marginVertical: 5,
         alignItems: "center",
     },
+    typeCardSelected: { borderColor: colors.maroon },
+    typeCardButton: { width: "100%", alignItems: "center" },
     typeSelected: { borderColor: colors.maroon, backgroundColor: "#FFF7DD" },
     tape: {
         position: "absolute",
-        right: 20,
-        top: -10,
+        right: 6,
+        top: -24,
         width: 68,
         height: 19,
         backgroundColor: "#FBE27ADD",
@@ -1509,7 +2096,7 @@ const styles = StyleSheet.create({
         borderColor: "#00000030",
     },
     photoPreview: { gap: 8, padding: 8 },
-    image: { width: "100%", aspectRatio: 2, backgroundColor: colors.maroon },
+    image: { width: "100%", aspectRatio: 2, backgroundColor: "transparent" },
     field: {
         minHeight: 53,
         borderBottomWidth: 3,
@@ -1596,8 +2183,10 @@ const styles = StyleSheet.create({
     map: {
         width: "100%",
         maxWidth: 480,
-        borderWidth: 3,
-        borderColor: colors.ink,
+        borderWidth: 1,
+        borderColor: "#CFC7BA",
+        borderRadius: 10,
+        overflow: "hidden",
         backgroundColor: "#E4EBD5",
     },
     mapCanvas: {
@@ -1610,14 +2199,17 @@ const styles = StyleSheet.create({
     mapTile: { position: "absolute", width: "33.34%", height: "33.34%" },
     mapLabel: {
         position: "absolute",
-        top: 7,
-        left: 7,
-        backgroundColor: colors.goldLight,
-        padding: 5,
+        top: 9,
+        left: 9,
+        backgroundColor: "rgba(255, 248, 218, 0.94)",
+        borderRadius: 999,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
         fontFamily: "Outfit",
         fontWeight: "800",
-        fontSize: 11,
-        color: colors.ink,
+        fontSize: 10,
+        letterSpacing: 0.4,
+        color: colors.maroon,
     },
     mapAttribution: {
         fontFamily: "Outfit",
@@ -1633,6 +2225,9 @@ const styles = StyleSheet.create({
         marginTop: -36,
         alignItems: "center",
         justifyContent: "center",
+    },
+    customPinTarget: {
+        ...StyleSheet.absoluteFill,
     },
     customOption: {
         minHeight: 51,
