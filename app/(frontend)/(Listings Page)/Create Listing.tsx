@@ -221,13 +221,13 @@ function ListingTypeCard({
                 toValue: 1.018,
                 duration: 120,
                 easing: Easing.out(Easing.cubic),
-                useNativeDriver: true,
+                useNativeDriver: false,
             }),
             Animated.timing(pop, {
                 toValue: 1,
                 duration: 150,
                 easing: Easing.out(Easing.cubic),
-                useNativeDriver: true,
+                useNativeDriver: false,
             }),
         ]);
         animation.start();
