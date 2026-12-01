@@ -18,6 +18,7 @@ import Text from "../../../src/components/text_styles";
 import Base from "../../../src/components/base";
 import TabBar from "../../../src/components/tab_bar";
 import ProfileOptions from "../../../src/components/profile-options";
+import { supabase } from "../../../lib/supabase";
 import Doodle from "../components/doodles";
 import { colors as theme } from "../../root_styles";
 import { fonts } from "../components/type";
@@ -38,7 +39,6 @@ const colors = {
 };
 
 const profile = {
-    initials: "AR",
     name: "Alex R.",
     year: "Junior",
     major: "Biology",
@@ -161,6 +161,44 @@ const Profile = () => {
     const moreButton = useRef(null);
     const closeMenu = useCallback(() => setMenuOpen(false), []);
     const isOwnProfile = profileId === "1" || profileId === "me";
+    const [userName, setUserName] = useState("Student");
+    const profileName = isOwnProfile ? userName : profile.name;
+    const profileInitials =
+        profileName
+            .split(/[\s._-]+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0].toUpperCase())
+            .join("") || "?";
+
+    // your own profile shows your real name from the account
+    useEffect(() => {
+        if (!isOwnProfile) return;
+        let active = true;
+
+        async function loadUserName() {
+            const { data } = await supabase.auth.getUser();
+            if (!data.user) return;
+
+            const { data: userProfile } = await supabase
+                .from("app-users")
+                .select("name")
+                .eq("user_id", data.user.id)
+                .maybeSingle();
+
+            const name =
+                userProfile?.name?.trim() ||
+                String(data.user.user_metadata?.name ?? "").trim() ||
+                data.user.email?.split("@")[0] ||
+                "Student";
+            if (active) setUserName(name);
+        }
+
+        void loadUserName();
+        return () => {
+            active = false;
+        };
+    }, [isOwnProfile]);
     const drop = useRef(new Animated.Value(0)).current;
     const fade = useRef(new Animated.Value(0)).current;
 
@@ -262,13 +300,15 @@ const Profile = () => {
                         <View style={styles.cardBody}>
                             <View style={styles.photo}>
                                 <View style={styles.photoInner}>
-                                    <Text style={styles.photoInitials}>{profile.initials}</Text>
+                                    <Text style={styles.photoInitials}>{profileInitials}</Text>
                                 </View>
                             </View>
                             <View style={styles.cardInfo}>
                                 <View style={styles.nameWrap}>
                                     <View style={styles.highlighter} />
-                                    <Text style={styles.name}>{profile.name}</Text>
+                                    <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                                        {profileName}
+                                    </Text>
                                 </View>
                                 <Text style={styles.yearMajor}>
                                     {profile.year} · {profile.major}
@@ -327,7 +367,7 @@ const Profile = () => {
                             accessibilityRole="button"
                         >
                             <Text style={styles.primaryButtonText}>
-                                {isOwnProfile ? "Edit profile" : "Message " + profile.name.split(" ")[0]}
+                                {isOwnProfile ? "Edit profile" : "Message " + profileName.split(" ")[0]}
                             </Text>
                         </Pressable>
                         <Pressable
@@ -375,7 +415,7 @@ const Profile = () => {
 
             {menuOpen && (
                 <ProfileOptions
-                    name={profile.name}
+                    name={profileName}
                     options={isOwnProfile ? ownOptions : otherOptions}
                     onSelect={selectOption}
                     onClose={closeMenu}

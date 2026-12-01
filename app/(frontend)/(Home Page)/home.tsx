@@ -853,7 +853,14 @@ const Home = () => {
                             <Text style={home.hello}>Hello,</Text>
                             <Twinkle size={20} delay={500} />
                         </View>
-                        <Text style={home.name}>{userName}</Text>
+                        <Text
+                            style={home.name}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.68}
+                        >
+                            {userName}
+                        </Text>
                         <Text style={home.subtitle}>
                             What are you looking for today?
                         </Text>
@@ -882,7 +889,9 @@ const Home = () => {
                 </View>
 
                 <View style={home.recommendationHeading}>
-                    <View style={home.sectionRow}>
+                    <View
+                        style={[home.sectionRow, home.recommendationTitleRow]}
+                    >
                         <View style={home.recommendedTitle}>
                             <Text style={home.sectionTitle}>Recommended</Text>
                             <DrawSquiggle
@@ -892,7 +901,9 @@ const Home = () => {
                             />
                         </View>
                         <View style={home.noteRow}>
-                            <Text style={home.sectionNote}>just for you!</Text>
+                            <Text style={home.sectionNote} numberOfLines={1}>
+                                just for you!
+                            </Text>
                             <Twinkle name="heart" size={20} delay={700} loop={false} rotate={8} />
                         </View>
                     </View>
@@ -1030,8 +1041,12 @@ const home = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
+        flexShrink: 0,
+        marginLeft: 10,
     },
     greeting: {
+        flex: 1,
+        minWidth: 0,
         gap: 2,
     },
     calendarWrap: {
@@ -1106,9 +1121,13 @@ const home = StyleSheet.create({
     sectionRow: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 10,
+        gap: 6,
         marginTop: 0,
         marginBottom: 14,
+    },
+    recommendationTitleRow: {
+        flex: 1,
+        minWidth: 0,
     },
     calendarHeader: {
         marginTop: 24,
@@ -1119,6 +1138,7 @@ const home = StyleSheet.create({
     },
     recommendedTitle: {
         position: "relative",
+        flexShrink: 1,
     },
     squiggle: {
         position: "absolute",
@@ -1127,6 +1147,10 @@ const home = StyleSheet.create({
     },
     sectionNote: {
         ...fonts.note,
+        flexShrink: 0,
+        fontSize: 18,
+        // Caveat's exclamation mark overhangs its measured text width on native.
+        paddingRight: 6,
         transform: [
             {
                 rotate: "-4deg",
@@ -1216,6 +1240,8 @@ const home = StyleSheet.create({
     },
     cardLeft: {
         flex: 1,
+        minWidth: 0,
+        marginRight: 12,
         gap: 6,
     },
     cardTitle: {
@@ -1245,6 +1271,8 @@ const home = StyleSheet.create({
         fontFamily: "Outfit",
     },
     sellerName: {
+        flex: 1,
+        flexShrink: 1,
         fontSize: 13,
         color: colors.muted,
         fontFamily: "Outfit",
@@ -1252,6 +1280,7 @@ const home = StyleSheet.create({
     cardRight: {
         alignItems: "flex-end",
         minWidth: 48,
+        flexShrink: 0,
     },
     reason: {
         color: colors.muted,
