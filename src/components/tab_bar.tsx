@@ -3,6 +3,7 @@ import { usePathname, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../app/root_styles";
+import { DrawRing } from "../../app/(frontend)/components/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
     getTabTransition,
@@ -73,7 +74,9 @@ const TabBar = (props: { active?: TabName }) => {
                                     }
                                 />
                                 {isActive && !isPost && (
-                                    <View style={bar.dot} />
+                                    <View style={bar.ring}>
+                                        <DrawRing size={46} />
+                                    </View>
                                 )}
                             </Pressable>
                         </View>
@@ -122,13 +125,10 @@ const bar = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
-    dot: {
+    ring: {
         position: "absolute",
-        bottom: 1,
-        width: 5,
-        height: 5,
-        borderRadius: 3,
-        backgroundColor: colors.gold,
+        alignItems: "center",
+        justifyContent: "center",
     },
 });
 

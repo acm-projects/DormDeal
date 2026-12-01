@@ -15,6 +15,7 @@ import { colors } from "../../../root_styles";
 import Text from "../../../../src/components/text_styles";
 import Base from "../../../../src/components/base";
 import VisaImage from "../../../../assets/images/visa.png";
+import { fonts } from "../../components/type";
 
 const orderedItems = [
     { image: null, title: "Mini fridge", price: "$60" },
@@ -366,11 +367,7 @@ const checkoutUI = StyleSheet.create({
         boxShadow: `0px 1px 2px rgba(0, 0, 0, 0.08)`,
     },
     title: {
-        fontFamily: "Outfit",
-        fontWeight: "700",
-        fontSize: 56,
-        color: colors.maroon,
-        letterSpacing: -2,
+        ...fonts.pageTitle,
         marginTop: 22,
     },
     sub: {

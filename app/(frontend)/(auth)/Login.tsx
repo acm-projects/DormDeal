@@ -19,6 +19,7 @@ import { colors } from "../../root_styles";
 import { signInWithMicrosoft, signInWithPassword } from "../../../lib/auth";
 import { supabase } from "../../../lib/supabase";
 import MicrosoftLogo from "../../../assets/images/microsoft.png";
+import { fonts } from "../components/type";
 
 const isBackgroundTouch = (event: GestureResponderEvent) =>
     event.target === event.currentTarget;
@@ -216,13 +217,9 @@ const styles = StyleSheet.create({
         paddingTop: 48,
     },
     title: {
+        ...fonts.heroTitle,
         textAlign: "center",
         marginBottom: 42,
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontWeight: "700",
-        fontSize: 58,
-        letterSpacing: -2,
     },
     form: {
         paddingHorizontal: 16,

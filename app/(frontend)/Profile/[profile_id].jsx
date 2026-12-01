@@ -6,25 +6,31 @@ import {
     Animated,
     Clipboard,
     Easing,
-    FlatList,
     Platform,
     Pressable,
+    ScrollView,
     Share,
     StyleSheet,
     View,
-    useWindowDimensions,
 } from "react-native";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
 import Text from "../../../src/components/text_styles";
 import Base from "../../../src/components/base";
 import TabBar from "../../../src/components/tab_bar";
 import ProfileOptions from "../../../src/components/profile-options";
 import { supabase } from "../../../lib/supabase";
+import Doodle from "../components/doodles";
+import { colors as theme } from "../../root_styles";
+import { fonts } from "../components/type";
 
 const colors = {
-    maroon: "#8F0000",
+    maroon: theme.maroon,
+    maroonDark: theme.maroonDark,
     ink: "#241818",
     muted: "#625757",
     gold: "#F3D83B",
+    tape: "rgba(255, 226, 122, 0.85)",
+    cream: "#FFFCE2",
     palePink: "#F4DCDC",
     paleBlue: "#DDE3EE",
     paleGreen: "#DDE8D8",
@@ -34,128 +40,128 @@ const colors = {
 
 const profile = {
     name: "Alex R.",
-    yearAndMajor: "Junior · Biology",
+    year: "Junior",
+    major: "Biology",
     rating: "4.8",
-    reviews: "(23)",
+    reviews: "23",
+    deals: "12",
     location: "Helix Hall · North Campus",
+    memberSince: "2024",
 };
 
 const listings = [
-    { title: "Mini fridge", price: "$60", color: colors.palePink },
-    { title: "Dorm rug", price: "$25", color: colors.paleTan },
-    { title: "Desk lamp", price: "$15", color: colors.paleBlue },
-    { title: "Laundry basket", price: "$10", color: colors.paleGreen },
+    { title: "Mini fridge", price: "$60", color: colors.palePink, doodle: "box" },
+    { title: "Dorm rug", price: "$25", color: colors.paleTan, doodle: "heart" },
+    { title: "Desk lamp", price: "$15", color: colors.paleBlue, doodle: "star" },
+    { title: "Laundry basket", price: "$10", color: colors.paleGreen, doodle: "bag" },
 ];
 
 const ownOptions = [
     { id: "settings", label: "Edit profile", icon: "pencil-outline" },
     { id: "share", label: "Share profile", icon: "share-outline" },
-    {
-        id: "myListings",
-        label: "My listings",
-        icon: "pricetag-outline",
-        count: listings.length,
-    },
+    { id: "myListings", label: "My listings", icon: "pricetag-outline", count: listings.length },
     { id: "saved", label: "Saved items", icon: "heart-outline" },
-    {
-        id: "notifications",
-        label: "Notifications",
-        icon: "notifications-outline",
-    },
-    {
-        id: "privacy",
-        label: "Privacy & safety",
-        icon: "shield-checkmark-outline",
-    },
+    { id: "notifications", label: "Notifications", icon: "notifications-outline" },
+    { id: "privacy", label: "Privacy & safety", icon: "shield-checkmark-outline" },
     { id: "help", label: "Help & feedback", icon: "help-circle-outline" },
-    {
-        id: "logout",
-        label: "Log out",
-        icon: "log-out-outline",
-        danger: true,
-        divider: true,
-    },
+    { id: "logout", label: "Log out", icon: "log-out-outline", danger: true, divider: true },
 ];
 
 const otherOptions = [
-    {
-        id: "message",
-        label: "Message " + profile.name.split(" ")[0],
-        icon: "chatbox-outline",
-    },
+    { id: "message", label: "Message " + profile.name.split(" ")[0], icon: "chatbox-outline" },
     { id: "share", label: "Share profile", icon: "share-outline" },
     { id: "copy", label: "Copy profile link", icon: "link-outline" },
     { id: "saveSeller", label: "Save seller", icon: "heart-outline" },
-    {
-        id: "listings",
-        label: "View all listings",
-        icon: "pricetag-outline",
-        count: listings.length,
-    },
-    {
-        id: "mute",
-        label: "Mute notifications",
-        icon: "notifications-off-outline",
-    },
-    {
-        id: "report",
-        label: "Report user",
-        icon: "flag-outline",
-        danger: true,
-        divider: true,
-    },
+    { id: "listings", label: "View all listings", icon: "pricetag-outline", count: listings.length },
+    { id: "mute", label: "Mute notifications", icon: "notifications-off-outline" },
+    { id: "report", label: "Report user", icon: "flag-outline", danger: true, divider: true },
     { id: "block", label: "Block user", icon: "ban-outline", danger: true },
 ];
 
-const Rating = () => (
-    <View
-        style={styles.rating}
-        accessibilityLabel={`Rated ${profile.rating} out of 5, ${profile.reviews} reviews`}
-    >
-        <Text style={styles.ratingNumber}>{profile.rating}</Text>
-        <View style={styles.stars}>
-            {[1, 2, 3, 4, 5].map((star) => (
-                <Ionicons
-                    key={star}
-                    name="star"
-                    size={16}
-                    color={colors.gold}
-                />
-            ))}
-        </View>
-        <Text style={styles.reviewCount}>{profile.reviews}</Text>
+// the lanyard the ID card hangs from, like the string on the Deal tag
+const Lanyard = () => (
+    <Svg width={120} height={64} viewBox="0 0 120 64" style={styles.lanyard}>
+        <Path d="M22 0 L52 46 M98 0 L68 46" stroke={colors.maroon} strokeWidth={9} strokeLinecap="square" />
+        <Rect x={46} y={42} width={28} height={14} rx={3} fill={colors.gold} stroke={colors.ink} strokeWidth={2} />
+        <Rect x={54} y={52} width={12} height={12} rx={2} fill="none" stroke={colors.ink} strokeWidth={2} />
+    </Svg>
+);
+
+// fake barcode for the bottom of the ID
+const BARS = [2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2];
+const Barcode = () => {
+    let x = 0;
+    return (
+        <Svg width={92} height={22} viewBox="0 0 92 22">
+            {BARS.map((w, i) => {
+                const bar = i % 2 === 0 ? <Rect key={i} x={x} y={0} width={w} height={22} fill={colors.ink} /> : null;
+                x += w + 1.4;
+                return bar;
+            })}
+        </Svg>
+    );
+};
+
+// rubber stamp that says this is a verified .edu student
+const VerifiedStamp = () => (
+    <View style={styles.stamp} accessibilityLabel="Verified student">
+        <Svg width={78} height={78} viewBox="0 0 92 92" style={StyleSheet.absoluteFill}>
+            <Circle cx={46} cy={46} r={43} fill="none" stroke={colors.maroon} strokeWidth={3} />
+            <Circle cx={46} cy={46} r={36} fill="none" stroke={colors.maroon} strokeWidth={1.5} />
+        </Svg>
+        <Doodle name="star" size={16} strokeWidth={6} />
+        <Text style={styles.stampMain}>VERIFIED</Text>
+        <Text style={styles.stampSub}>.edu student</Text>
     </View>
 );
 
-const ListingCard = ({ listing, onPress }) => (
+// little price-tag shaped stat
+const StatTag = ({ value, label, tilt }) => (
+    <View style={[styles.statTag, { transform: [{ rotate: `${tilt}deg` }] }]}>
+        <Svg width={104} height={58} viewBox="0 0 104 58" style={StyleSheet.absoluteFill}>
+            <Path
+                d="M18 2 H96 a6 6 0 0 1 6 6 V50 a6 6 0 0 1 -6 6 H18 L2 29 Z"
+                fill={colors.white}
+                stroke={colors.maroon}
+                strokeWidth={2}
+            />
+            <Circle cx={17} cy={29} r={4} fill="none" stroke={colors.maroon} strokeWidth={2} />
+        </Svg>
+        <Text style={styles.statValue}>{value}</Text>
+        <Text style={styles.statLabel}>{label}</Text>
+    </View>
+);
+
+// listing shown as a taped-on polaroid
+const Polaroid = ({ listing, onPress }) => (
     <Pressable
-        style={styles.listingCard}
+        style={styles.polaroid}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${listing.title}, ${listing.price}`}
     >
-        <View style={[styles.listingImage, { backgroundColor: listing.color }]}>
-            <Text style={styles.photoPlaceholder}>[photo]</Text>
+        <View style={[styles.polaroidPhoto, { backgroundColor: listing.color }]}>
+            <Doodle name={listing.doodle} size={54} color="rgba(128, 0, 0, 0.45)" />
+            <View style={styles.priceChip}>
+                <Text style={styles.priceChipText}>{listing.price}</Text>
+            </View>
         </View>
-        <Text style={styles.listingTitle} numberOfLines={1}>
+        <Text style={styles.polaroidCaption} numberOfLines={1}>
             {listing.title}
         </Text>
-        <Text style={styles.listingPrice}>{listing.price}</Text>
     </Pressable>
 );
 
 const Profile = () => {
     const router = useRouter();
     const { profile_id: profileId } = useLocalSearchParams();
-    const { height } = useWindowDimensions();
-    const [revealProgress] = useState(() => new Animated.Value(0));
     const [menuOpen, setMenuOpen] = useState(false);
     const [anchorTop, setAnchorTop] = useState(null);
     const [menuNotice, setMenuNotice] = useState("");
-    const [userName, setUserName] = useState("Student");
     const moreButton = useRef(null);
     const closeMenu = useCallback(() => setMenuOpen(false), []);
     const isOwnProfile = profileId === "1" || profileId === "me";
+    const [userName, setUserName] = useState("Student");
     const profileName = isOwnProfile ? userName : profile.name;
     const profileInitials =
         profileName
@@ -165,6 +171,7 @@ const Profile = () => {
             .map((part) => part[0].toUpperCase())
             .join("") || "?";
 
+    // your own profile shows your real name from the account
     useEffect(() => {
         if (!isOwnProfile) return;
         let active = true;
@@ -192,6 +199,8 @@ const Profile = () => {
             active = false;
         };
     }, [isOwnProfile]);
+    const drop = useRef(new Animated.Value(0)).current;
+    const fade = useRef(new Animated.Value(0)).current;
 
     async function selectOption(id) {
         setMenuNotice("");
@@ -251,148 +260,159 @@ const Profile = () => {
         }
     }
 
+
+    // card drops in on its lanyard and settles, then the rest fades up
     useEffect(() => {
-        const reveal = Animated.timing(revealProgress, {
-            toValue: 1,
-            duration: 750,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: false,
-        });
+        const intro = Animated.sequence([
+            Animated.spring(drop, { toValue: 1, friction: 5, tension: 26, useNativeDriver: false }),
+            Animated.timing(fade, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+        ]);
+        intro.start();
+        return () => intro.stop();
+    }, [drop, fade]);
 
-        reveal.start();
-        return () => {
-            reveal.stop();
-        };
-    }, [revealProgress]);
-
-    const paperRevealStyle = {
+    const cardMotion = {
         transform: [
-            {
-                translateY: revealProgress.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [height, 0],
-                }),
-            },
-            {
-                rotate: revealProgress.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: ["15deg", "0deg"],
-                }),
-            },
+            { translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-260, 0] }) },
+            { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ["-7deg", "0deg"] }) },
         ],
     };
-
-    const listHeader = (
-        <View>
-            <Pressable
-                ref={moreButton}
-                style={[styles.moreButton, menuOpen && styles.moreOpen]}
-                accessibilityRole="button"
-                accessibilityLabel="More profile options"
-                accessibilityState={{ expanded: menuOpen }}
-                onPress={() => {
-                    if (menuOpen) {
-                        closeMenu();
-                        return;
-                    }
-                    moreButton.current?.measureInWindow?.(
-                        (_x, y, _width, buttonHeight) =>
-                            setAnchorTop(y + buttonHeight + 8),
-                    );
-                    setMenuNotice("");
-                    setMenuOpen(true);
-                }}
-                hitSlop={10}
-            >
-                <Ionicons
-                    name="ellipsis-horizontal"
-                    size={22}
-                    color={colors.maroon}
-                />
-            </Pressable>
-
-            <View
-                style={styles.avatar}
-                accessibilityLabel={`${profileName} profile photo`}
-            >
-                <Text style={styles.avatarText}>{profileInitials}</Text>
-            </View>
-
-            <View style={styles.nameHighlight}>
-                <Text style={styles.profileName}>{profileName}</Text>
-            </View>
-            <Text style={styles.profileSubtitle}>{profile.yearAndMajor}</Text>
-
-            <View style={styles.ratingActions}>
-                <Rating />
-                <Pressable
-                    style={styles.messageButton}
-                    onPress={() => router.push("/Contacts")}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Message ${profileName}`}
-                >
-                    <Ionicons
-                        name="mail-outline"
-                        size={17}
-                        color={colors.maroon}
-                    />
-                    <Text style={styles.messageText}>Message</Text>
-                </Pressable>
-            </View>
-
-            <View style={styles.metaRow}>
-                <View style={styles.metaItem}>
-                    <Ionicons
-                        name="location-outline"
-                        size={15}
-                        color={colors.maroon}
-                    />
-                    <Text style={styles.metaText}>{profile.location}</Text>
-                </View>
-                <View style={styles.metaItem}>
-                    <Ionicons
-                        name="checkmark-circle"
-                        size={15}
-                        color={colors.maroon}
-                    />
-                    <Text style={styles.metaText}>Verified student</Text>
-                </View>
-            </View>
-
-            <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Selling right now</Text>
-                <Text style={styles.listingCount}>
-                    {listings.length} listings
-                </Text>
-            </View>
-            <View style={styles.sectionRule} />
-        </View>
-    );
+    const fadeUp = {
+        opacity: fade,
+        transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
+    };
 
     return (
         <Base style={styles.base}>
-            <Animated.View style={[styles.profileSheet, paperRevealStyle]}>
-                <FlatList
-                    data={listings}
-                    renderItem={({ item }) => (
-                        <ListingCard
-                            listing={item}
-                            onPress={() => router.push("/Store")}
-                        />
-                    )}
-                    keyExtractor={(item) => item.title}
-                    numColumns={2}
-                    columnWrapperStyle={styles.listingRow}
-                    ListHeaderComponent={listHeader}
-                    contentContainerStyle={styles.listContent}
-                    showsVerticalScrollIndicator={false}
-                    ListEmptyComponent={
-                        <Text style={styles.emptyText}>
-                            No listings available right now.
-                        </Text>
-                    }
-                />
-            </Animated.View>
+            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+                {/* student ID on a lanyard */}
+                <Animated.View style={[styles.cardWrap, cardMotion]}>
+                    <Lanyard />
+                    <View style={styles.card}>
+                        <View style={styles.cardHeader}>
+                            <View style={styles.cardBrand}>
+                                <Doodle name="tag" size={22} color={colors.cream} strokeWidth={5} />
+                                <Text style={styles.cardBrandText}>DormDeal</Text>
+                            </View>
+                            <Text style={styles.cardKind}>STUDENT ID</Text>
+                        </View>
+
+                        <View style={styles.cardBody}>
+                            <View style={styles.photo}>
+                                <View style={styles.photoInner}>
+                                    <Text style={styles.photoInitials}>{profileInitials}</Text>
+                                </View>
+                            </View>
+                            <View style={styles.cardInfo}>
+                                <View style={styles.nameWrap}>
+                                    <View style={styles.highlighter} />
+                                    <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                                        {profileName}
+                                    </Text>
+                                </View>
+                                <Text style={styles.yearMajor}>
+                                    {profile.year} · {profile.major}
+                                </Text>
+                                <View style={styles.locationRow}>
+                                    <Ionicons name="location-outline" size={14} color={colors.maroon} />
+                                    <Text style={styles.location}>{profile.location}</Text>
+                                </View>
+                            </View>
+                        </View>
+
+                        <View style={styles.cardFooter}>
+                            <View style={styles.footerLeft}>
+                                <Text style={styles.memberSince}>member since {profile.memberSince}</Text>
+                                <Barcode />
+                            </View>
+                            <VerifiedStamp />
+                        </View>
+                    </View>
+                </Animated.View>
+
+                <Pressable
+                    ref={moreButton}
+                    style={[styles.moreButton, menuOpen && styles.moreOpen]}
+                    accessibilityRole="button"
+                    accessibilityLabel="More profile options"
+                    accessibilityState={{ expanded: menuOpen }}
+                    onPress={() => {
+                        if (menuOpen) {
+                            closeMenu();
+                            return;
+                        }
+                        moreButton.current?.measureInWindow?.((_x, y, _width, buttonHeight) =>
+                            setAnchorTop(y + buttonHeight + 8),
+                        );
+                        setMenuNotice("");
+                        setMenuOpen(true);
+                    }}
+                    hitSlop={10}
+                >
+                    <Ionicons name="ellipsis-horizontal" size={22} color={colors.maroon} />
+                </Pressable>
+
+                <Animated.View style={fadeUp}>
+                    {/* stats as little price tags */}
+                    <View style={styles.statsRow}>
+                        <StatTag value={`${profile.rating}★`} label="rating" tilt={0} />
+                        <StatTag value={profile.reviews} label="reviews" tilt={0} />
+                        <StatTag value={profile.deals} label="deals done" tilt={0} />
+                    </View>
+
+                    <View style={styles.actions}>
+                        <Pressable
+                            style={styles.primaryButton}
+                            onPress={() => router.push(isOwnProfile ? "/Settings" : "/Contacts")}
+                            accessibilityRole="button"
+                        >
+                            <Text style={styles.primaryButtonText}>
+                                {isOwnProfile ? "Edit profile" : "Message " + profileName.split(" ")[0]}
+                            </Text>
+                        </Pressable>
+                        <Pressable
+                            style={styles.iconButton}
+                            onPress={() => selectOption(isOwnProfile ? "share" : "saveSeller")}
+                            accessibilityRole="button"
+                            accessibilityLabel={isOwnProfile ? "Share profile" : "Save seller"}
+                        >
+                            <Ionicons
+                                name={isOwnProfile ? "share-outline" : "heart-outline"}
+                                size={22}
+                                color={colors.maroon}
+                            />
+                        </Pressable>
+                    </View>
+
+                    {/* listings, pinned up like polaroids */}
+                    <View style={styles.sectionHeader}>
+                        <View>
+                            <Text style={styles.sectionTitle}>Selling right now</Text>
+                            <Svg width={150} height={8} viewBox="0 0 150 8">
+                                <Path
+                                    d="M1 4 C14 1, 24 7, 38 4 S62 1, 76 4 S100 7, 114 4 S138 2, 149 4"
+                                    stroke={colors.maroon}
+                                    strokeWidth={2.5}
+                                    strokeLinecap="round"
+                                    fill="none"
+                                />
+                            </Svg>
+                        </View>
+                        <Text style={styles.listingCount}>{listings.length} listings</Text>
+                    </View>
+
+                    <View style={styles.grid}>
+                        {listings.map((listing) => (
+                            <Polaroid
+                                key={listing.title}
+                                listing={listing}
+                                onPress={() => router.push("/Store")}
+                            />
+                        ))}
+                    </View>
+                </Animated.View>
+            </ScrollView>
+
             {menuOpen && (
                 <ProfileOptions
                     name={profileName}
@@ -411,200 +431,295 @@ const Profile = () => {
 export default Profile;
 
 const styles = StyleSheet.create({
-    moreOpen: { backgroundColor: colors.palePink, borderRadius: 10 },
     base: {
-        paddingTop: 8,
-        paddingLeft: 8,
-        paddingRight: 8,
+        paddingTop: 0,
+        paddingLeft: 0,
+        paddingRight: 0,
         paddingBottom: 0,
     },
-    profileSheet: {
-        flex: 1,
-        backgroundColor: colors.white,
-        boxShadow: `1px 2px 7px rgba(42, 42, 42, 0.16)`,
-    },
-    listContent: {
-        flexGrow: 1,
-        paddingTop: 28,
-        paddingHorizontal: 18,
-        paddingBottom: 105,
+    content: {
+        paddingHorizontal: 20,
+        paddingBottom: 130,
     },
     moreButton: {
         position: "absolute",
-        top: 26,
-        right: 19,
+        top: 4,
+        right: 0,
+        zIndex: 10,
+        width: 38,
+        height: 38,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    moreOpen: { backgroundColor: colors.palePink, borderRadius: 10 },
+
+    // ID card
+    cardWrap: {
+        alignItems: "center",
+        marginTop: -6,
+    },
+    lanyard: {
+        marginBottom: -8,
         zIndex: 2,
-        width: 35,
-        height: 35,
-        alignItems: "center",
-        justifyContent: "center",
     },
-    avatar: {
-        width: 96,
-        height: 96,
-        marginTop: 30,
-        alignSelf: "center",
+    card: {
+        width: "100%",
+        maxWidth: 380,
+        backgroundColor: colors.white,
+        borderRadius: 14,
+        overflow: "hidden",
+        boxShadow: "2px 6px 14px rgba(42, 42, 42, 0.18)",
+    },
+    cardHeader: {
+        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        borderRadius: 48,
+        justifyContent: "space-between",
+        paddingHorizontal: 14,
+        paddingVertical: 9,
         backgroundColor: colors.maroon,
-        borderWidth: 3,
-        borderColor: colors.white,
-        boxShadow: `0px 2px 4px rgba(42, 42, 42, 0.26)`,
     },
-    avatarText: {
-        color: colors.white,
+    cardBrand: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5,
+    },
+    cardBrandText: {
+        color: colors.cream,
         fontFamily: "Outfit",
-        fontSize: 36,
+        fontSize: 17,
         fontWeight: "800",
+        letterSpacing: -0.5,
     },
-    nameHighlight: {
-        alignSelf: "center",
-        marginTop: 15,
-        paddingHorizontal: 5,
-        backgroundColor: colors.gold,
+    cardKind: {
+        color: colors.cream,
+        fontFamily: "Outfit",
+        fontSize: 11,
+        fontWeight: "700",
+        letterSpacing: 2.5,
     },
-    profileName: {
-        color: colors.maroon,
+    cardBody: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 16,
+        paddingHorizontal: 16,
+        paddingTop: 18,
+        paddingBottom: 14,
+    },
+    photo: {
+        padding: 6,
+        paddingBottom: 14,
+        backgroundColor: colors.white,
+        boxShadow: "1px 2px 5px rgba(42, 42, 42, 0.22)",
+    },
+    photoInner: {
+        width: 84,
+        height: 84,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.maroon,
+    },
+    photoInitials: {
+        color: colors.cream,
         fontFamily: "Outfit",
         fontSize: 34,
-        lineHeight: 39,
-        fontWeight: "800",
-        textAlign: "center",
-    },
-    profileSubtitle: {
-        marginTop: 2,
-        color: colors.muted,
-        fontFamily: "Outfit",
-        fontSize: 16,
-        textAlign: "center",
-    },
-    ratingActions: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 12,
-        marginTop: 10,
-    },
-    rating: {
-        flexDirection: "row",
-        alignItems: "center",
-        minHeight: 36,
-    },
-    ratingNumber: {
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontSize: 16,
         fontWeight: "800",
     },
-    stars: {
-        flexDirection: "row",
-        marginLeft: 6,
-        gap: 1,
-    },
-    reviewCount: {
-        marginLeft: 6,
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontSize: 10,
-    },
-    messageButton: {
-        minHeight: 36,
-        paddingHorizontal: 14,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 7,
-        backgroundColor: colors.palePink,
-    },
-    messageText: {
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontSize: 15,
-        fontWeight: "800",
-    },
-    metaRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        justifyContent: "center",
-        columnGap: 14,
-        rowGap: 5,
-        marginTop: 10,
-    },
-    metaItem: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 4,
-    },
-    metaText: {
-        color: colors.muted,
-        fontFamily: "Outfit",
-        fontSize: 14,
-    },
-    sectionHeader: {
-        flexDirection: "row",
-        alignItems: "baseline",
-        justifyContent: "space-between",
-        marginTop: 28,
-    },
-    sectionTitle: {
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontSize: 22,
-        fontWeight: "800",
-    },
-    listingCount: {
-        color: colors.muted,
-        fontFamily: "Caveat",
-        fontSize: 20,
-        fontWeight: "700",
-    },
-    sectionRule: {
-        height: 2,
-        marginTop: 6,
-        backgroundColor: colors.maroon,
-    },
-    listingRow: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        marginTop: 12,
-        columnGap: 12,
-    },
-    listingCard: {
+    cardInfo: {
         flex: 1,
-        padding: 6,
-        backgroundColor: colors.white,
-        boxShadow: `1px 2px 4px rgba(42, 42, 42, 0.16)`,
+        gap: 3,
     },
-    listingImage: {
-        height: 94,
-        alignItems: "center",
-        justifyContent: "center",
+    nameWrap: {
+        alignSelf: "flex-start",
     },
-    photoPlaceholder: {
-        color: colors.maroon,
-        fontFamily: "Caveat",
-        fontSize: 15,
-        fontStyle: "italic",
+    highlighter: {
+        position: "absolute",
+        left: -4,
+        right: -6,
+        bottom: 3,
+        height: 15,
+        backgroundColor: colors.gold,
+        borderRadius: 4,
+        transform: [{ rotate: "-1.5deg" }],
+        opacity: 0.85,
     },
-    listingTitle: {
-        marginTop: 5,
+    name: {
         color: colors.ink,
         fontFamily: "Outfit",
-        fontSize: 16,
-        fontWeight: "700",
-    },
-    listingPrice: {
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontSize: 18,
+        fontSize: 30,
+        lineHeight: 36,
         fontWeight: "800",
+        letterSpacing: -0.8,
     },
-    emptyText: {
-        marginTop: 24,
-        color: colors.muted,
+    yearMajor: {
+        color: colors.maroon,
         fontFamily: "Caveat",
         fontSize: 22,
+        fontWeight: "700",
+    },
+    locationRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 3,
+    },
+    location: {
+        color: colors.muted,
+        fontFamily: "Outfit",
+        fontSize: 13,
+    },
+    cardFooter: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginHorizontal: 16,
+        paddingTop: 8,
+        paddingBottom: 8,
+        borderTopWidth: 1.5,
+        borderStyle: "dashed",
+        borderColor: "#D9CFC6",
+    },
+    memberSince: {
+        color: colors.muted,
+        fontFamily: "Outfit",
+        fontSize: 11,
+        fontWeight: "600",
+        letterSpacing: 1.5,
+        textTransform: "uppercase",
+    },
+    footerLeft: {
+        gap: 6,
+    },
+    stamp: {
+        width: 78,
+        height: 78,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: 0.82,
+        transform: [{ rotate: "-10deg" }],
+    },
+    stampMain: {
+        color: colors.maroon,
+        fontFamily: "Outfit",
+        fontSize: 11,
+        fontWeight: "800",
+        letterSpacing: 1.2,
+    },
+    stampSub: {
+        color: colors.maroon,
+        fontFamily: "Caveat",
+        fontSize: 15,
+        fontWeight: "700",
+        marginTop: -2,
+    },
+
+    // stats + actions
+    statsRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        marginTop: 20,
+    },
+    statTag: {
+        width: 104,
+        height: 58,
+        paddingLeft: 26,
+        justifyContent: "center",
+    },
+    statValue: {
+        color: colors.maroon,
+        fontFamily: "Outfit",
+        fontSize: 20,
+        lineHeight: 22,
+        fontWeight: "800",
+    },
+    statLabel: {
+        color: colors.muted,
+        fontFamily: "Caveat",
+        fontSize: 16,
+        lineHeight: 17,
+        fontWeight: "700",
+    },
+    actions: {
+        flexDirection: "row",
+        gap: 10,
+        marginTop: 18,
+    },
+    primaryButton: {
+        flex: 1,
+        height: 50,
+        borderRadius: 6,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.maroon,
+    },
+    primaryButtonText: {
+        color: colors.white,
+        fontFamily: "Caveat",
+        fontSize: 26,
+        fontWeight: "700",
+    },
+    iconButton: {
+        width: 50,
+        height: 50,
+        borderRadius: 6,
+        borderWidth: 2,
+        borderColor: colors.maroon,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: colors.white,
+    },
+
+    // listings
+    sectionHeader: {
+        flexDirection: "row",
+        alignItems: "flex-end",
+        justifyContent: "space-between",
+        marginTop: 30,
+    },
+    sectionTitle: {
+        ...fonts.sectionTitle,
+    },
+    listingCount: {
+        ...fonts.note,
+    },
+    grid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        rowGap: 18,
+        marginTop: 16,
+    },
+    polaroid: {
+        width: "47.5%",
+        padding: 7,
+        paddingBottom: 10,
+        backgroundColor: colors.white,
+        boxShadow: "1px 3px 7px rgba(42, 42, 42, 0.16)",
+    },
+    polaroidPhoto: {
+        height: 112,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    priceChip: {
+        position: "absolute",
+        right: 6,
+        bottom: 6,
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 4,
+        backgroundColor: colors.maroon,
+    },
+    priceChipText: {
+        color: colors.white,
+        fontFamily: "Outfit",
+        fontSize: 15,
+        fontWeight: "800",
+    },
+    polaroidCaption: {
+        marginTop: 7,
+        color: colors.ink,
+        fontFamily: "Caveat",
+        fontSize: 22,
+        fontWeight: "700",
         textAlign: "center",
     },
 });

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
-    ActivityIndicator,
     Animated,
     Alert,
     FlatList,
@@ -14,6 +13,9 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../root_styles";
+import { DoodleEmpty, PlaneLoader } from "../components/doodles";
+import { PinDrop, StaggerIn, Twinkle } from "../components/motion";
+import { PeekingBuddy } from "../components/buddies";
 import Text, { Header1 } from "../../../src/components/text_styles";
 import Button from "../../../src/components/button";
 import Base from "../../../src/components/base";
@@ -32,6 +34,7 @@ import {
     setListingFavorite,
 } from "../../../lib/api/favorites";
 import { services, serviceRateNumber } from "../../../data/services";
+import { fonts } from "../components/type";
 
 const FavoriteHeart = ({ active }) => {
     const scale = useRef(new Animated.Value(1)).current;
@@ -548,11 +551,13 @@ const Store = () => {
 
     return (
         <Base style={styles.screen}>
-            <View style={styles.catalog_panel}>
+            <PinDrop tilt={-0.77} style={styles.catalog_panel}>
+                <PeekingBuddy style={styles.catalog_peek} />
                 <View style={styles.catalog_pin} />
                 <View style={styles.catalog_pin_secondary} />
                 <View style={styles.catalog_title_row}>
                     <Header1 style={styles.catalog_title}>catalog</Header1>
+                    <Twinkle name="tag" size={26} delay={450} loop={false} rotate={-12} style={styles.catalog_doodle} />
                     <Text style={styles.new_posts}>24 new posts today</Text>
                     <Pressable
                         accessibilityRole="button"
@@ -665,7 +670,7 @@ const Store = () => {
                         />
                     </Button>
                 </View>
-            </View>
+            </PinDrop>
             <View style={styles.listing_area}>
                 <SearchSuggestions
                     listings={searchSuggestions}
@@ -697,8 +702,10 @@ const Store = () => {
                                     : "No services match these filters."}
                             </Text>
                         }
-                        renderItem={({ item: service }) => (
-                            <Service_Card service={service} />
+                        renderItem={({ item: service, index }) => (
+                            <StaggerIn index={index} variant="pin" style={styles.card_slot}>
+                                <Service_Card service={service} />
+                            </StaggerIn>
                         )}
                     />
                 ) : (
@@ -718,23 +725,33 @@ const Store = () => {
                         ListEmptyComponent={
                             loadingListings ? (
                             <View style={styles.loadingListings}>
-                                <ActivityIndicator color={colors.maroon} />
+                                <PlaneLoader label="finding deals..." />
                             </View>
                         ) : listingError ? (
                             <Text style={styles.listingMessage}>
                                 {listingError}
                             </Text>
                         ) : (
-                            <Text style={styles.listingMessage}>
-                                {normalizedQuery
-                                    ? `No listings match “${searchQuery.trim()}”.`
-                                    : enabledFilters.Favorites
-                                      ? "You have no favorites matching these filters."
-                                      : "No active listings match these filters."}
-                            </Text>
+                            <DoodleEmpty
+                                doodle={enabledFilters.Favorites ? "heart" : "tag"}
+                                title={
+                                    normalizedQuery
+                                        ? "nothing here... yet"
+                                        : enabledFilters.Favorites
+                                          ? "no favorites yet"
+                                          : "no deals match"
+                                }
+                                message={
+                                    normalizedQuery
+                                        ? `No listings match “${searchQuery.trim()}”.`
+                                        : enabledFilters.Favorites
+                                          ? "Tap the heart on a listing to save it here."
+                                          : "Try loosening your filters."
+                                }
+                            />
                         )
                         }
-                        renderItem={({ item: listing }) => {
+                        renderItem={({ item: listing, index }) => {
                             const sellerName = formatSellerName(
                                 listing.seller_name,
                             );
@@ -746,6 +763,7 @@ const Store = () => {
                                     .join("") || "?";
 
                             return (
+                                <StaggerIn index={index} variant="pin" style={styles.card_slot}>
                                 <Listing_Card
                                     id={listing.listing_id}
                                     title={listing.title}
@@ -764,6 +782,7 @@ const Store = () => {
                                         toggleFavorite(listing.listing_id)
                                     }
                                 />
+                                </StaggerIn>
                             );
                         }}
                     />
@@ -818,6 +837,7 @@ const styles = StyleSheet.create({
         elevation: 10,
         backgroundColor: colors.white,
         padding: 14,
+        marginTop: 40, // room for the buddy peeking over the top
         marginBottom: 14,
         transform: [{ rotate: "-0.77deg" }],
         boxShadow: `3px 5px 8px rgba(42, 42, 42, 0.18)`,
@@ -852,20 +872,14 @@ const styles = StyleSheet.create({
         alignItems: "center",
     },
     catalog_title: {
+        ...fonts.pageTitle,
         flexShrink: 1,
         marginBottom: 0,
-        fontFamily: "Outfit",
-        fontSize: 40,
-        lineHeight: 44,
-        color: colors.maroon,
     },
     new_posts: {
+        ...fonts.note,
         flex: 1,
         marginHorizontal: 10,
-        color: colors.maroon,
-        fontFamily: "Caveat",
-        fontSize: 18,
-        fontWeight: "700",
         textAlign: "right",
     },
     catalog_tabs: {
@@ -1048,6 +1062,19 @@ const styles = StyleSheet.create({
         borderRadius: 0,
         padding: 8,
         boxShadow: `2px 4px 7px rgba(42, 42, 42, 0.24)`,
+    },
+    catalog_peek: {
+        position: "absolute",
+        right: 64,
+        top: -56,
+    },
+    catalog_doodle: {
+        marginLeft: 4,
+        marginTop: -6,
+    },
+    card_slot: {
+        flex: 1,
+        minWidth: 0,
     },
     card_wrapper: {
         flex: 1,

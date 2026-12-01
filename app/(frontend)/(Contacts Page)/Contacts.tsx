@@ -11,9 +11,12 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Text, { Header1 } from "../../../src/components/text_styles";
+import Text from "../../../src/components/text_styles";
 import { useRouter, useFocusEffect, usePathname } from "expo-router";
 import { colors } from "../../root_styles";
+import { BobLoader, DoodleEmpty } from "../components/doodles";
+import { PageTitle } from "../components/motion";
+import { ThrowingBuddy } from "../components/buddies";
 import TabBar from "../../../src/components/tab_bar";
 import { supabase } from "../../../lib/supabase";
 import Search_Bar from "../../../src/components/search_bar";
@@ -24,6 +27,7 @@ import {
     readHiddenConversations,
 } from "../../../src/components/inbox-removal";
 import { navigateWithTransition } from "../../../src/components/transitions/pageTransitions";
+import { fonts } from "../components/type";
 
 type Chat = {
     id: number;
@@ -383,21 +387,8 @@ const Contacts = () => {
                 keyboardShouldPersistTaps="handled"
             >
                 <View style={contacts.titleBlock}>
-                    <Header1 style={contacts.title}>messages</Header1>
-                    <Svg
-                        width={154}
-                        height={13}
-                        viewBox="0 0 154 13"
-                        style={contacts.titleUnderline}
-                    >
-                        <Path
-                            d="M2 5c12-6 21 5 34 1s21-5 34 0 20 4 32 0 21-4 49 1"
-                            fill="none"
-                            stroke={colors.maroon}
-                            strokeWidth={2.2}
-                            strokeLinecap="round"
-                        />
-                    </Svg>
+                    <PageTitle text="messages" doodle="envelope" underline={160} />
+                    <ThrowingBuddy style={contacts.titleBuddy} />
                 </View>
 
                 {/* search bar + edit */}
@@ -518,15 +509,21 @@ const Contacts = () => {
                 </View>
 
                 {/* end of list / no matches */}
-                <Text style={contacts.endNote}>
-                    {loading
-                        ? "Loading..."
-                        : shown.length === 0
-                          ? query
-                              ? `No one named "${query}"`
-                              : "Hooray! No more messages!"
-                          : "Hooray! No more messages!"}
-                </Text>
+                {loading ? (
+                    <BobLoader doodle="envelope" label="checking your inbox..." />
+                ) : shown.length === 0 && !query ? (
+                    <DoodleEmpty
+                        doodle="envelope"
+                        title="inbox zero!"
+                        message="Message a seller from any listing and your chats will land here."
+                    />
+                ) : (
+                    <Text style={contacts.endNote}>
+                        {shown.length === 0
+                            ? `No one named "${query}"`
+                            : "Hooray! No more messages!"}
+                    </Text>
+                )}
             </ScrollView>
 
             {!!notice && (
@@ -737,16 +734,17 @@ const contacts = StyleSheet.create({
         paddingBottom: 130, // room for the tab bar
     },
     title: {
-        fontSize: 40,
-        fontWeight: "700",
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        lineHeight: 44,
+        ...fonts.pageTitle,
         marginBottom: 0,
     },
+    titleBuddy: {
+        marginBottom: 2,
+    },
     titleBlock: {
-        height: 74,
-        justifyContent: "flex-start",
+        minHeight: 74,
+        flexDirection: "row",
+        alignItems: "flex-end",
+        justifyContent: "space-between",
     },
     titleUnderline: {
         marginTop: 1,
@@ -787,12 +785,8 @@ const contacts = StyleSheet.create({
 
     // recent people row
     recentLabel: {
-        fontSize: 27,
-        color: colors.maroon,
-        fontFamily: "Caveat",
+        ...fonts.note,
         textAlign: "left",
-        fontWeight: "700",
-        fontStyle: "italic",
         marginTop: 23,
         marginBottom: 4,
     },

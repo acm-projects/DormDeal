@@ -17,6 +17,7 @@ import {
 import { captureRef, releaseCapture } from "react-native-view-shot";
 import Svg, {
     Defs,
+    Path,
     G,
     Image as SvgImage,
     Line,
@@ -32,6 +33,7 @@ import {
     easeIO,
     pick,
     rnd,
+    scribblePath,
     sleep,
     stickyNoteColors,
 } from "./pageTransitions";
@@ -124,6 +126,7 @@ function useTimeline(
 const maroon = "#7a0000";
 const overshoot = Easing.bezier(0.2, 0.9, 0.3, 1.3);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 const noteWords = [
     "pickup 5pm",
     "textbooks $20",
@@ -477,9 +480,179 @@ function Plane({ scene }: { scene: NativeScene }) {
     );
 }
 
+// home: a fat marker scribble covers the old page, then erases into the new one
+function Scribble({ scene }: { scene: NativeScene }) {
+    const width = scene.width,
+        height = scene.height - scene.bottom;
+    const { path, length, stroke } = scribblePath(width, height);
+    const [draw] = useState(() => new Animated.Value(0));
+    const [fromOpacity] = useState(() => new Animated.Value(1));
+    const [word] = useState(() => new Animated.Value(0));
+    useTimeline(scene, async ({ animate, pause }) => {
+        const ease = Easing.bezier(0.55, 0.05, 0.45, 1);
+        await animate(draw, 560, { easing: ease, driver: false });
+        fromOpacity.setValue(0);
+        await animate(word, 220, { easing: overshoot });
+        await pause(160);
+        await Promise.all([
+            animate(word, 160, { to: 0 }),
+            animate(draw, 560, { easing: ease, driver: false, to: 2 }),
+        ]);
+    });
+    return (
+        <>
+            <ScreenImage uri={scene.to} scene={scene} />
+            <Animated.View
+                style={[StyleSheet.absoluteFill, { opacity: fromOpacity }]}
+            >
+                <ScreenImage uri={scene.from} scene={scene} />
+            </Animated.View>
+            <Svg style={StyleSheet.absoluteFill} width={width} height={height}>
+                <AnimatedPath
+                    d={path}
+                    fill="none"
+                    stroke={maroon}
+                    strokeWidth={stroke}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray={`${length} ${length}`}
+                    strokeDashoffset={draw.interpolate({
+                        inputRange: [0, 1, 2],
+                        outputRange: [length, 0, -length],
+                    })}
+                />
+            </Svg>
+            <Animated.View
+                pointerEvents="none"
+                style={[
+                    styles.scribbleWordWrap,
+                    { height },
+                    {
+                        opacity: word,
+                        transform: [
+                            { scale: interp(word, 0.85, 1) },
+                            { rotate: "-3deg" },
+                        ],
+                    },
+                ]}
+            >
+                <Text style={styles.scribbleWord}>home sweet home</Text>
+            </Animated.View>
+        </>
+    );
+}
+
+// profile: the new page drops in on a string and swings to rest, like the Deal tag
+function Swing({ scene }: { scene: NativeScene }) {
+    const [drop] = useState(() => new Animated.Value(0));
+    const [sway] = useState(() => new Animated.Value(0));
+    useTimeline(scene, async ({ animate }) => {
+        await animate(drop, 400, { easing: Easing.out(Easing.cubic) });
+        await animate(sway, 560, { easing: Easing.out(Easing.quad) });
+    });
+    return (
+        <>
+            <Animated.View
+                style={[
+                    StyleSheet.absoluteFill,
+                    { opacity: interp(drop, 1, 0.82) },
+                ]}
+            >
+                <ScreenImage uri={scene.from} scene={scene} />
+            </Animated.View>
+            <Animated.View
+                style={[
+                    StyleSheet.absoluteFill,
+                    styles.swingCard,
+                    {
+                        transform: [
+                            { translateY: interp(drop, -scene.height, 0) },
+                            {
+                                rotate: Animated.add(drop, sway).interpolate({
+                                    inputRange: [0, 1, 1.35, 1.6, 1.8, 2],
+                                    outputRange: ["-9deg", "5deg", "-2.6deg", "1.2deg", "-0.4deg", "0deg"],
+                                }),
+                            },
+                        ],
+                    },
+                ]}
+            >
+                <ScreenImage uri={scene.to} scene={scene} />
+            </Animated.View>
+        </>
+    );
+}
+
+// listings: the gold + button blooms open into the page
+function Bloom({ scene }: { scene: NativeScene }) {
+    const width = scene.width,
+        height = scene.height - scene.bottom,
+        cx = width / 2,
+        cy = height + 26,
+        radius = Math.hypot(Math.max(cx, width - cx), cy) + 8;
+    const [grow] = useState(() => new Animated.Value(0));
+    const [fade] = useState(() => new Animated.Value(1));
+    const [word] = useState(() => new Animated.Value(0));
+    const [fromOpacity] = useState(() => new Animated.Value(1));
+    useTimeline(scene, async ({ animate, pause }) => {
+        await animate(grow, 620, { easing: Easing.bezier(0.65, 0, 0.35, 1) });
+        fromOpacity.setValue(0);
+        await animate(word, 300, { easing: overshoot });
+        await pause(260);
+        await Promise.all([
+            animate(word, 220, { to: 0 }),
+            animate(fade, 420, { to: 0, easing: Easing.out(Easing.quad) }),
+        ]);
+    });
+    return (
+        <>
+            <ScreenImage uri={scene.to} scene={scene} />
+            <Animated.View
+                style={[StyleSheet.absoluteFill, { opacity: fromOpacity }]}
+            >
+                <ScreenImage uri={scene.from} scene={scene} />
+            </Animated.View>
+            <Animated.View
+                pointerEvents="none"
+                style={[
+                    styles.bloom,
+                    {
+                        left: cx - radius,
+                        top: cy - radius,
+                        width: radius * 2,
+                        height: radius * 2,
+                        borderRadius: radius,
+                        opacity: fade,
+                        transform: [{ scale: interp(grow, 0.02, 1) }],
+                    },
+                ]}
+            />
+            <Animated.View
+                pointerEvents="none"
+                style={[
+                    styles.scribbleWordWrap,
+                    { height },
+                    {
+                        opacity: word,
+                        transform: [
+                            { scale: interp(word, 0.8, 1) },
+                            { rotate: "-4deg" },
+                        ],
+                    },
+                ]}
+            >
+                <Text style={styles.bloomWord}>let&apos;s sell!</Text>
+            </Animated.View>
+        </>
+    );
+}
+
 const nativeEffects = {
     sticky: Sticky,
     plane: Plane,
+    scribble: Scribble,
+    swing: Swing,
+    bloom: Bloom,
     slide: Slide,
     "slide-out": SlideOut,
 };
@@ -570,6 +743,31 @@ const styles = StyleSheet.create({
         fontSize: 22,
         lineHeight: 22,
         color: "#3a3a3a",
+    },
+    scribbleWordWrap: {
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: 0,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    scribbleWord: {
+        fontFamily: "Caveat",
+        fontWeight: "700",
+        fontSize: 46,
+        color: "#fffce2",
+    },
+    swingCard: {
+        transformOrigin: "50% -40px",
+        boxShadow: "0 10px 30px #0004",
+    },
+    bloom: { position: "absolute", backgroundColor: "#FFE27A" },
+    bloomWord: {
+        fontFamily: "Caveat",
+        fontWeight: "700",
+        fontSize: 52,
+        color: "#800000",
     },
     plane: {
         position: "absolute",

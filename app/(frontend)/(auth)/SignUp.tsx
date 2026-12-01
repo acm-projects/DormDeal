@@ -17,6 +17,7 @@ import { BackButton, PrimaryButton } from "../../../src/components/design";
 import { colors } from "../../root_styles";
 import { signInWithMicrosoft, signUpWithPassword } from "../../../lib/auth";
 import MicrosoftLogo from "../../../assets/images/microsoft.png";
+import { fonts } from "../components/type";
 
 const isBackgroundTouch = (event: GestureResponderEvent) =>
     event.target === event.currentTarget;
@@ -242,11 +243,8 @@ const styles = StyleSheet.create({
         transform: [{ translateY: -24 }],
     },
     title: {
+        ...fonts.heroTitle,
         textAlign: "center",
-        color: colors.maroon,
-        fontFamily: "Outfit",
-        fontSize: 56,
-        fontWeight: "700",
         marginBottom: 36,
     },
     form: {

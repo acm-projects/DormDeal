@@ -1,4 +1,12 @@
-import { d, easeIO, pick, rnd, sleep, stickyNoteColors } from "./pageTransitions";
+import {
+    d,
+    easeIO,
+    pick,
+    rnd,
+    scribblePath,
+    sleep,
+    stickyNoteColors,
+} from "./pageTransitions";
 
 export async function runBrowserTransition(stage, a, b, id) {
     const doc = stage.ownerDocument;
@@ -167,6 +175,107 @@ export async function runBrowserTransition(stage, a, b, id) {
             await animate(trail, [{ opacity: 1 }, { opacity: 0 }], {
                 duration: d(250),
             });
+        },
+        scribble: async () => {
+            const { W, H } = dims();
+            a.style.zIndex = 1;
+            b.style.zIndex = 0;
+            const { path, length, stroke } = scribblePath(W, H);
+            const svg = svgEl("svg", { class: "fx trail", viewBox: `0 0 ${W} ${H}` });
+            svg.style.zIndex = 20;
+            const marker = svgEl("path", {
+                d: path,
+                fill: "none",
+                stroke: "#7a0000",
+                "stroke-width": stroke,
+                "stroke-linecap": "round",
+                "stroke-linejoin": "round",
+                "stroke-dasharray": `${length} ${length}`,
+                "stroke-dashoffset": length,
+            });
+            svg.appendChild(marker);
+            stage.appendChild(svg);
+            const hello = el("div", "scribble-word", "home sweet home");
+            await animate(
+                marker,
+                [{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
+                { duration: d(560), easing: "cubic-bezier(.55,.05,.45,1)" },
+            );
+            a.style.visibility = "hidden";
+            await animate(
+                hello,
+                [
+                    { opacity: 0, transform: "translate(-50%,-50%) scale(.85) rotate(-6deg)" },
+                    { opacity: 1, transform: "translate(-50%,-50%) scale(1) rotate(-3deg)" },
+                ],
+                { duration: d(220), easing: "cubic-bezier(.2,.9,.3,1.3)" },
+            );
+            await sleep(d(160));
+            await Promise.all([
+                animate(hello, [{ opacity: 1 }, { opacity: 0 }], { duration: d(160) }),
+                animate(
+                    marker,
+                    [{ strokeDashoffset: 0 }, { strokeDashoffset: -length }],
+                    { duration: d(560), easing: "cubic-bezier(.55,.05,.45,1)" },
+                ),
+            ]);
+        },
+        swing: async () => {
+            const { H } = dims();
+            a.style.zIndex = 1;
+            b.style.zIndex = 2;
+            b.style.transformOrigin = "50% -40px";
+            b.style.boxShadow = "0 10px 30px #0004";
+            await Promise.all([
+                animate(a, [{ filter: "brightness(1)" }, { filter: "brightness(.82)" }], {
+                    duration: d(500),
+                }),
+                animate(
+                    b,
+                    [
+                        { transform: `translateY(${-H}px) rotate(-9deg)`, offset: 0 },
+                        { transform: "translateY(0) rotate(5deg)", offset: 0.42 },
+                        { transform: "translateY(0) rotate(-2.6deg)", offset: 0.64 },
+                        { transform: "translateY(0) rotate(1.2deg)", offset: 0.82 },
+                        { transform: "translateY(0) rotate(0deg)", offset: 1 },
+                    ],
+                    { duration: d(950), easing: "cubic-bezier(.3,.7,.4,1)" },
+                ),
+            ]);
+        },
+        bloom: async () => {
+            const { W, H } = dims();
+            a.style.zIndex = 1;
+            b.style.zIndex = 0;
+            // grow from where the + button sits, just under the stage
+            const cx = W / 2,
+                cy = H + 26,
+                R = Math.hypot(Math.max(cx, W - cx), cy) + 8;
+            const circle = el("div", "bloom");
+            circle.style.cssText += `left:${cx - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px`;
+            const word = el("div", "bloom-word", "let's sell!");
+            await animate(
+                circle,
+                [{ transform: "scale(0.02)" }, { transform: "scale(1)" }],
+                { duration: d(620), easing: "cubic-bezier(.65,0,.35,1)" },
+            );
+            a.style.visibility = "hidden";
+            await animate(
+                word,
+                [
+                    { opacity: 0, transform: "translate(-50%,-50%) scale(.8) rotate(-8deg)" },
+                    { opacity: 1, transform: "translate(-50%,-50%) scale(1) rotate(-4deg)" },
+                ],
+                { duration: d(300), easing: "cubic-bezier(.2,.9,.3,1.4)" },
+            );
+            await sleep(d(260));
+            await Promise.all([
+                animate(word, [{ opacity: 1 }, { opacity: 0 }], { duration: d(220) }),
+                animate(circle, [{ opacity: 1 }, { opacity: 0 }], {
+                    duration: d(420),
+                    easing: "ease-out",
+                }),
+            ]);
         },
         slide: async () => {
             const { W } = dims();
