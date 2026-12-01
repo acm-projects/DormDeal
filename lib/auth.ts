@@ -1,6 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { supabase } from './supabase';
+import { Platform } from 'react-native';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -31,26 +32,25 @@ export async function setSessionFromUrl(url: string) {
 
 export async function signInWithMicrosoft() {
   const redirectTo = Linking.createURL('/');
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'azure',
     options: {
       redirectTo,
-      scopes: 'email'
+      scopes: 'email',
+      skipBrowserRedirect: Platform.OS !== 'web',
     },
   });
   if (error) throw error;
 
+  // On web, Supabase redirects the page itself, so there's nothing more to do here
+  if (Platform.OS === 'web') return;
+
   const res = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (res.type === 'success') {
-    const params = new URLSearchParams(res.url.split('#')[1] ?? '');
-    const access_token = params.get('access_token');
-    const refresh_token = params.get('refresh_token');
-    if (access_token && refresh_token) {
-      await supabase.auth.setSession({ access_token, refresh_token });
-    }
+    await setSessionFromUrl(res.url);
   }
 }
-
 export async function signUpWithPassword(name: string, email: string, password: string) {
   const { data, error } = await supabase.auth.signUp({
     email,
