@@ -223,6 +223,13 @@ npx expo start
 
 *Note: This project was built with the npx create-expo-app command.*
 
+
+**UPDATE 12/1/2026:** To run the project, use:
+```
+npx expo start -c
+```
+and append `--tunnel` to the end of this command if using school wifi or if your connection attempt does not work.
+
 ## Git Commands 🤖
 
 | Command                       | What it does                        |
