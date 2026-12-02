@@ -1080,7 +1080,9 @@ const styles = StyleSheet.create({
         minWidth: 0,
     },
     card_wrapper: {
-        flex: 1,
+        // no flex: 1 here. on iOS/Android, flex: 1 inside the column slot means "height 0",
+        // so every row collapsed and the cards piled on top of each other. web didn't care.
+        width: "100%",
         minWidth: 0,
         position: "relative",
         paddingTop: 9,
