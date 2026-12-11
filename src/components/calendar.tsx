@@ -287,7 +287,14 @@ export default function Calendar() {
                                                 key={b}
                                                 style={styles.chip}
                                                 onPress={() =>
-                                                    router.push("/Store")
+                                                    // open the store with this item typed into search
+                                                    // ("Kurtas" -> "Kurta" so it matches a listing titled "Kurta")
+                                                    router.push({
+                                                        pathname: "/Store",
+                                                        params: {
+                                                            q: b.replace(/s$/i, ""),
+                                                        },
+                                                    })
                                                 }
                                             >
                                                 <Text style={styles.chipText}>

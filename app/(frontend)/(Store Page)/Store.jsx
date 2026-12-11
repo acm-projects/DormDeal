@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
     Animated,
     Alert,
@@ -386,6 +386,15 @@ const Store = () => {
             return false;
         return true;
     });
+    // a calendar "Borrow for this" chip opens the store as /Store?q=Kurta:
+    // put that word in the search bar and show marketplace listings
+    const { q: incomingQuery } = useLocalSearchParams();
+    useEffect(() => {
+        if (typeof incomingQuery === "string" && incomingQuery.trim()) {
+            setSearchQuery(incomingQuery);
+            set_new_tab("marketplace");
+        }
+    }, [incomingQuery]);
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
     const scoreListing = useCallback(
         (listing) => {
